@@ -62,3 +62,27 @@ workflows:
     publishing:
       app_store_connect:
         auth: integration
+  sideload:
+    name: iPhone-Datei zum Sideloaden bauen
+    instance_type: mac_mini_m2
+    max_build_duration: 20
+    environment:
+      node: 24
+      xcode: latest
+    scripts:
+      - name: Web-App bauen
+        script: npm ci && npm run build && npx cap sync ios
+      - name: Unsignierte IPA bauen
+        working_directory: ios/App
+        # Signiert wird erst beim Installieren, mit dem Apple-Account des Nutzers.
+        script: |
+          set -eo pipefail
+          sed -i '' "s/CURRENT_PROJECT_VERSION = .*;/CURRENT_PROJECT_VERSION = $PROJECT_BUILD_NUMBER;/; s/MARKETING_VERSION = .*;/MARKETING_VERSION = $(node -p 'require("../../package.json").version');/" App.xcodeproj/project.pbxproj
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee xcodebuild.log | grep -E 'error:|BUILD'
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          lipo -archs Payload/App.app/App | grep -qw arm64
+          zip -qry Elbgleis.ipa Payload
+    artifacts:
+      - ios/App/Elbgleis.ipa
+      - ios/App/xcodebuild.log
