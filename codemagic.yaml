@@ -1,0 +1,29 @@
+# iOS-Build und Simulator-Test auf einem Mac bei Codemagic. Startet nur von Hand, das schont die Freiminuten.
+workflows:
+  ios:
+    name: iOS bauen und im Simulator prüfen
+    instance_type: mac_mini_m2
+    max_build_duration: 35
+    environment:
+      node: 24
+      java: 21
+      xcode: latest
+      vars:
+        MAESTRO_CLI_NO_ANALYTICS: "1"
+        MAESTRO_DRIVER_STARTUP_TIMEOUT: "180000"
+    scripts:
+      - name: Web-App bauen
+        script: npm ci && npm run build && npx cap sync ios
+      - name: iOS-App bauen
+        working_directory: ios/App
+        script: |
+          mkdir -p ../../shots
+          set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee ../../shots/xcodebuild.log | grep -E 'error:|AppleMap.*warning:|BUILD'
+      - name: App im Simulator bedienen
+        script: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          export PATH="$HOME/.maestro/bin:$PATH"
+          bash test/ios.sh
+    artifacts:
+      - shots/**
