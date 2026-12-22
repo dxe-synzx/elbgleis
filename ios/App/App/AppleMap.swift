@@ -249,12 +249,15 @@ final class MapHost: NSObject, MKMapViewDelegate {
     }
 
     private func bikeView(_ mapView: MKMapView, _ annotation: MKAnnotation, _ count: Int) -> MKAnnotationView {
-        let view = mapView.dequeueReusableAnnotationView(withIdentifier: "bike") as? MKMarkerAnnotationView ?? MKMarkerAnnotationView(annotation: annotation, reuseIdentifier: "bike")
+        // Gruppen brauchen eigene Ansichten: Wiederverwendet MapKit eine mit einzelner Station als Gruppe, stürzt die App ab.
+        let id = annotation is MKClusterAnnotation ? "bikes" : "bike"
+        let view = mapView.dequeueReusableAnnotationView(withIdentifier: id) as? MKMarkerAnnotationView ?? MKMarkerAnnotationView(annotation: annotation, reuseIdentifier: id)
         view.annotation = annotation
         view.clusteringIdentifier = annotation is MKClusterAnnotation ? nil : "bike"
         view.markerTintColor = count > 0 ? .systemGreen : .systemGray
         view.glyphText = String(count)
         view.titleVisibility = .hidden
+        view.subtitleVisibility = .hidden
         view.displayPriority = .defaultHigh
         return view
     }

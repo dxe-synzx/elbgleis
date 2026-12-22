@@ -14,6 +14,9 @@ for kind in iPhone iPad; do
   say "$kind $dev: hochfahren"
   limit 60 xcrun simctl boot "$dev"
   limit 300 xcrun simctl bootstatus "$dev" | grep -v "Status=\|Waiting\|Reason\|Elapsed" || true
+  # WebKit nimmt für Datumsfelder die Sprache des Geräts.
+  limit 20 xcrun simctl spawn "$dev" defaults write -g AppleLanguages -array de
+  limit 20 xcrun simctl spawn "$dev" defaults write -g AppleLocale de_DE
   say "$kind: App installieren"
   if ! limit 200 xcrun simctl install "$dev" "$app" && ! limit 120 xcrun simctl install "$dev" "$app"; then
     say "$kind: Installation fehlgeschlagen"; 
@@ -35,6 +38,10 @@ for kind in iPhone iPad; do
   limit 30 xcrun simctl io "$dev" screenshot "shots/$kind-9-ende.png"
   limit 40 xcrun simctl spawn "$dev" log show --last 5m --style compact --predicate 'process == "App"' > "shots/$kind.log"
   say "$kind: fertig"
+  # Ein Absturz zählt auch dann, wenn der Ablauf danach weiterlief.
+  if ls -t ~/Library/Logs/DiagnosticReports/App-*.ips >/dev/null 2>&1; then
+    say "$kind: App ist abgestürzt"; fail=1; mv ~/Library/Logs/DiagnosticReports/App-*.ips shots/
+  fi
   limit 40 xcrun simctl shutdown "$dev"
 done
 exit $fail
