@@ -60,12 +60,14 @@ final class MapPin: NSObject, MKAnnotation {
     @objc dynamic var coordinate: CLLocationCoordinate2D
     let title: String?
     let kind, value: String
+    let count: Int
     let tint: UIColor
-    init(_ pos: [Double], title: String, kind: String, value: String, tint: UIColor) {
+    init(_ pos: [Double], title: String, kind: String, value: String, count: Int = 0, tint: UIColor) {
         coordinate = lngLat(pos)
         self.title = title
         self.kind = kind
         self.value = value
+        self.count = count
         self.tint = tint
     }
 }
@@ -85,7 +87,10 @@ final class MapHost: NSObject, MKMapViewDelegate {
     private var points: [MapPin] = [], bikes: [MapPin] = []
     private var fitted: String?
     private var waiting: MapScene?
-    private var accent = UIColor.systemYellow
+    private var accent = UIColor.systemYellow {
+        didSet { if accent != oldValue { dot = Self.dot(accent) } }
+    }
+    private lazy var dot = Self.dot(accent)
 
     init(in web: UIView, emit: @escaping (String, [String: Any]) -> Void) {
         self.emit = emit
@@ -126,7 +131,8 @@ final class MapHost: NSObject, MKMapViewDelegate {
         map.overrideUserInterfaceStyle = s.dark ? .dark : .light
         map.showsUserLocation = s.me
         accent = color(s.accent)
-        button.backgroundColor = s.bikesOn ? accent : .systemBackground
+        for pin in stopPins.values { map.view(for: pin)?.image = dot }
+        button.backgroundColor = s.bikesOn ? accent : .secondarySystemBackground
         button.setTitleColor(s.bikesOn ? .black : .label, for: .normal)
         button.accessibilityTraits = s.bikesOn ? [.button, .selected] : .button
 
@@ -150,7 +156,7 @@ final class MapHost: NSObject, MKMapViewDelegate {
         }
 
         map.removeAnnotations(bikes)
-        bikes = s.bikes.map { MapPin($0.pos, title: "\($0.name): \($0.bikes)", kind: "bike", value: $0.url, tint: $0.bikes > 0 ? .systemGreen : .systemGray) }
+        bikes = s.bikes.map { MapPin($0.pos, title: "\($0.name): \($0.bikes)", kind: "bike", value: $0.url, count: $0.bikes, tint: $0.bikes > 0 ? .systemGreen : .systemGray) }
         map.addAnnotations(bikes)
         fit(s)
     }
@@ -171,9 +177,21 @@ final class MapHost: NSObject, MKMapViewDelegate {
         map.setVisibleMapRect(rect, edgePadding: UIEdgeInsets(top: pad, left: pad, bottom: pad, right: pad), animated: !UIAccessibility.isReduceMotionEnabled)
     }
 
+    /// Kleines Zeichen in einer Trefferfläche nach Apples Mindestmaß.
+    private static func dot(_ tint: UIColor) -> UIImage {
+        UIGraphicsImageRenderer(size: CGSize(width: 44, height: 44)).image { _ in
+            let circle = UIBezierPath(ovalIn: CGRect(x: 16, y: 16, width: 12, height: 12))
+            tint.setFill()
+            circle.fill()
+            UIColor.black.setStroke()
+            circle.lineWidth = 2
+            circle.stroke()
+        }
+    }
+
     /// Nur Haltestellen im Ausschnitt, und erst wenn sie sich unterscheiden lassen.
     private func showStops() {
-        let rect = map.visibleMapRect, near = map.region.span.latitudeDelta < 0.05
+        let rect = map.visibleMapRect, near = min(map.region.span.latitudeDelta, map.region.span.longitudeDelta) < 0.06
         let visible = near ? stops.filter { rect.contains(MKMapPoint(lngLat($0.pos))) } : []
         let ids = Set(visible.map { $0.id })
         for (id, pin) in stopPins where !ids.contains(id) {
@@ -205,14 +223,18 @@ final class MapHost: NSObject, MKMapViewDelegate {
     }
 
     func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+        // Nahe Radstationen fasst die Karte zusammen, die Zahl ist die Summe der Räder.
+        if let cluster = annotation as? MKClusterAnnotation {
+            let count = cluster.memberAnnotations.reduce(0) { $0 + (($1 as? MapPin)?.count ?? 0) }
+            cluster.title = "MOBIbike: \(count)"
+            return bikeView(mapView, cluster, count)
+        }
         guard let pin = annotation as? MapPin else { return nil }
+        if pin.kind == "bike" { return bikeView(mapView, pin, pin.count) }
         if pin.kind == "stop" {
             let view = mapView.dequeueReusableAnnotationView(withIdentifier: "stop") ?? MKAnnotationView(annotation: pin, reuseIdentifier: "stop")
             view.annotation = pin
-            view.image = UIImage(systemName: "circle.circle.fill")?.withTintColor(pin.tint, renderingMode: .alwaysOriginal)
-            // Kleines Zeichen, aber eine Trefferfläche nach Apples Mindestmaß.
-            view.frame.size = CGSize(width: 44, height: 44)
-            view.contentMode = .center
+            view.image = dot
             view.displayPriority = .defaultLow
             return view
         }
@@ -221,12 +243,28 @@ final class MapHost: NSObject, MKMapViewDelegate {
         view.markerTintColor = pin.tint
         view.displayPriority = .required
         view.glyphText = pin.kind == "vehicle" ? pin.title : nil
-        view.glyphImage = pin.kind == "vehicle" ? nil : UIImage(systemName: pin.kind == "bike" ? "bicycle" : pin.kind == "person" ? "person.fill" : "mappin")
+        view.glyphImage = pin.kind == "vehicle" ? nil : UIImage(systemName: pin.kind == "person" ? "person.fill" : "mappin")
         view.titleVisibility = pin.kind == "vehicle" ? .hidden : .visible
         return view
     }
 
+    private func bikeView(_ mapView: MKMapView, _ annotation: MKAnnotation, _ count: Int) -> MKAnnotationView {
+        let view = mapView.dequeueReusableAnnotationView(withIdentifier: "bike") as? MKMarkerAnnotationView ?? MKMarkerAnnotationView(annotation: annotation, reuseIdentifier: "bike")
+        view.annotation = annotation
+        view.clusteringIdentifier = annotation is MKClusterAnnotation ? nil : "bike"
+        view.markerTintColor = count > 0 ? .systemGreen : .systemGray
+        view.glyphText = String(count)
+        view.titleVisibility = .hidden
+        view.displayPriority = .defaultHigh
+        return view
+    }
+
     func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
+        if let cluster = view.annotation as? MKClusterAnnotation {
+            mapView.deselectAnnotation(cluster, animated: false)
+            mapView.showAnnotations(cluster.memberAnnotations, animated: !UIAccessibility.isReduceMotionEnabled)
+            return
+        }
         guard let pin = view.annotation as? MapPin else { return }
         mapView.deselectAnnotation(pin, animated: false)
         if pin.kind == "stop" || pin.kind == "bike" { emit("tap", ["kind": pin.kind, "value": pin.value]) }

@@ -203,6 +203,17 @@ const tests = {
     await page.waitForFunction(() => window.sent.place.width === 0);
     return errors;
   },
+  async 'Nichts liegt unter der Statusleiste'() {
+    const { ctx, page, errors } = await session();
+    await (await ctx.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom: 34 } });
+    await search(page, 'Wie komme ich zum Bahnhof Neustadt?');
+    const top = () => page.locator('.title h1').evaluate((e) => e.getBoundingClientRect().top);
+    assert.ok(await top() >= 59, `Überschrift bei ${await top()}`);
+    await page.locator('main').evaluate((e) => e.scrollTo(0, 300));
+    assert.ok(await top() >= 59, `Überschrift nach dem Scrollen bei ${await top()}`);
+    await shot(page, 'statusleiste');
+    return errors;
+  },
   async 'Treffpunkt und Desktop-Layout mit Kartenebenen'() {
     const { page, errors } = await session({ viewport: { width: 1280, height: 800 } });
     await page.getByRole('button', { name: 'Treffpunkt' }).click();
