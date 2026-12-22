@@ -9,7 +9,8 @@ say() { echo "[$(date +%H:%M:%S)] $*"; }
 limit() { local s=$1; shift; perl -e 'alarm shift; exec @ARGV' "$s" "$@"; }
 xcrun simctl list devices available > shots/geraete.txt
 for kind in iPhone iPad; do
-  dev=$(grep -E "^ +$kind" shots/geraete.txt | head -1 | grep -oE '[0-9A-F-]{36}')
+  # Das normale iPad startet deutlich schneller als das 13-Zoll-Modell.
+  dev=$( (grep -E "^ +$kind \(A" shots/geraete.txt; grep -E "^ +$kind" shots/geraete.txt) | head -1 | grep -oE '[0-9A-F-]{36}')
   say "$kind $dev: hochfahren"
   limit 60 xcrun simctl boot "$dev"
   limit 300 xcrun simctl bootstatus "$dev" | grep -v "Status=\|Waiting\|Reason\|Elapsed" || true
