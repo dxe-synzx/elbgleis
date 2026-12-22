@@ -90,7 +90,7 @@ export function segments(route: Route): { minutes: number; mode: Leg['mode'] }[]
   return out;
 }
 
-export interface Alarm { at: number; kind: 'leave' | 'exit' | 'change'; title: string; body: string }
+export interface Alarm { at: number; kind: 'leave' | 'exit' | 'change'; title: string; body: string; key?: string }
 
 /** Titel/Texte kommen als Funktion herein, damit sie übersetzt werden können. */
 export function alarms(route: Route, lead: { leave: number; exit: number }, text: (kind: Alarm['kind'], leg: Leg, next?: Leg) => [string, string]): Alarm[] {

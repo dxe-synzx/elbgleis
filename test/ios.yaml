@@ -28,3 +28,14 @@ appId: app.elbgleis
 - extendedWaitUntil: { visible: "Fahrt begleiten", timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 5-route
+# Schnellaktion am App-Symbol aus dem Kaltstart: Ohne festgelegte Arbeit führt sie zu den eigenen Orten.
+- stopApp
+- pressKey: Home
+- runFlow:
+    when: { notVisible: "Elbgleis" }
+    commands:
+      - swipe: { direction: LEFT }
+- longPressOn: "Elbgleis"
+- tapOn: "Zur Arbeit"
+- extendedWaitUntil: { visible: "Deine Orte", timeout: 40000 }
+- takeScreenshot: 6-schnellaktion

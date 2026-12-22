@@ -2,11 +2,14 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 // Nie aus einem Promise zurückgeben: Das Plugin-Objekt beantwortet auch .then() und das await hinge für immer.
 import { LocalNotifications as api } from '@capacitor/local-notifications';
 import { request } from './cloud';
+import { t } from './i18n';
 import type { Alarm } from './live';
-import { favs, pushOn, say } from './state';
+import type { Departure } from './provider';
+import { active, favs, pushOn, reminders, say, type Reminder } from './state';
 
 const native = Capacitor.isNativePlatform();
-let pending: Alarm[] = [];
+let pending: Alarm[] = [], trip: Alarm[] = [];
+const id = (a: Alarm) => a.key ?? a.kind + a.title;
 const fired = new Set<string>();
 
 export async function allow(): Promise<boolean> {
@@ -50,9 +53,13 @@ function beep() {
   } catch { /* ohne Ton */ }
 }
 
-/** Ersetzt alle geplanten Alarme. Nativ übernimmt das Betriebssystem, im Browser der Timer und, falls aktiv, Web-Push. */
-export async function schedule(list: Alarm[]) {
-  const future = list.filter((a) => a.at > Date.now() - 1000 && !fired.has(a.kind + a.title));
+/** Ersetzt die Alarme der Fahrt, Erinnerungen an einzelne Abfahrten bleiben. */
+export function schedule(list: Alarm[]) { trip = list; return apply(); }
+
+/** Setzt alle geplanten Alarme neu. Nativ übernimmt das Betriebssystem, im Browser der Timer und, falls aktiv, Web-Push. */
+async function apply() {
+  if (reminders.value.some((r) => r.at < Date.now() - 60000)) reminders.value = reminders.value.filter((r) => r.at >= Date.now() - 60000);
+  const future = [...trip, ...reminders.value].filter((a) => a.at > Date.now() - 1000 && !fired.has(id(a)));
   const same = JSON.stringify(future) === JSON.stringify(pending);
   pending = future;
   if (same) return;
@@ -67,10 +74,26 @@ export async function schedule(list: Alarm[]) {
 }
 export const resetAlarms = () => { fired.clear(); return schedule([]); };
 
+export async function addReminder(r: Reminder) {
+  const ok = await allow();
+  // Der Server nimmt je Gerät höchstens 20 Alarme an.
+  reminders.value = [...reminders.value.filter((x) => x.key !== r.key), r].slice(-10);
+  await apply();
+  if (!ok) say(t('Mitteilungen sind aus. Alarme kommen nur, solange die App offen ist.'));
+}
+export async function dropReminder(key: string) { reminders.value = reminders.value.filter((r) => r.key !== key); await apply(); }
+/** Zieht Erinnerungen nach, wenn sich eine Abfahrt verspätet. Geht nur, solange die App Abfahrten lädt. */
+export function moveReminders(list: Departure[]) {
+  const next = reminders.value.map((r) => { const d = list.find((x) => x.tripId + x.planned === r.key); return d ? { ...r, at: (d.real ?? d.planned) - r.before } : r; });
+  if (next.some((r, i) => r.at !== reminders.value[i].at)) { reminders.value = next; void apply(); }
+}
+// Ohne laufende Fahrt plant nach einem Neustart sonst niemand; bei laufender Fahrt übernimmt das ihre Aktualisierung.
+if (reminders.value.length && !((active.value.route?.end ?? 0) > Date.now())) setTimeout(() => void apply().catch(() => {}));
+
 setInterval(() => {
   for (const a of pending.filter((x) => x.at <= Date.now())) {
     pending = pending.filter((x) => x !== a);
-    fired.add(a.kind + a.title);
+    fired.add(id(a));
     void show(a.title, a.body);
   }
 }, 1000);

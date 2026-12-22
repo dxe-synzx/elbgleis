@@ -1,7 +1,7 @@
 {
   "name": "elbgleis",
   "productName": "Elbgleis",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Unabhängige Mobilitäts-App für Dresden und Sachsen",
@@ -25,6 +25,7 @@
     "@capacitor/ios": "^9.2.0",
     "@capacitor/local-notifications": "^9.0.1",
     "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
     "@preact/signals": "^2.12.0",
     "lucide-static": "^1.95.0",
     "maplibre-gl": "^6.23.1",

@@ -61,7 +61,7 @@ export function Delay({ planned, real, cancelled }: { planned: number; real?: nu
   if (cancelled) return <span class="delay bad">{t('Fällt aus')}</span>;
   if (real === undefined) return <span class="delay none">{t('Fahrplan')}</span>;
   const m = Math.round((real - planned) / 60000);
-  return <span class={`delay ${m >= 3 ? 'bad' : m >= 1 ? 'warn' : 'good'}`}>{m === 0 ? t('pünktlich') : <bdi>{m > 0 ? '+' : '−'}{Math.abs(m)} min</bdi>}</span>;
+  return <span class={`delay ${m >= 3 ? 'bad' : m >= 1 ? 'warn' : 'good'}`}><i />{m === 0 ? t('pünktlich') : <bdi>{m > 0 ? '+' : '−'}{Math.abs(m)} min</bdi>}</span>;
 }
 export const occupancyText: Record<Occupancy, string> = { low: 'Viele Plätze frei', medium: 'Wenige Plätze frei', high: 'Nur Stehplätze' };
 export const Crowd = ({ value }: { value?: Occupancy }) => value ? <span class={`crowd ${value}`} title={t(occupancyText[value])}><i /><i /><i /><span class="sr">{t(occupancyText[value])}</span></span> : null;

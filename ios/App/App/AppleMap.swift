@@ -35,7 +35,7 @@ class AppleMapPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func stops(_ call: CAPPluginCall) { run(call, [MapStop].self) { $0.setStops($1) } }
 }
 
-struct MapFrame: Decodable { let x, y, width, height: Double }
+struct MapFrame: Decodable { let x, y, width, height, round: Double }
 struct MapStop: Decodable { let id, name: String; let pos: [Double] }
 struct MapScene: Decodable {
     struct Line: Decodable { let path: [[Double]]; let color: String; let walk: Bool }
@@ -100,6 +100,10 @@ final class MapHost: NSObject, MKMapViewDelegate {
         map.region = MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 51.05, longitude: 13.738), span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05))
         // Eigene Haltestellen statt der von Apple, sonst stünden sie doppelt da.
         map.pointOfInterestFilter = MKPointOfInterestFilter(excluding: [.publicTransport])
+        map.clipsToBounds = true
+        map.layer.maskedCorners = [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
+        // Apples Zeichen und Hinweis dürfen nicht in den runden Ecken verschwinden.
+        map.layoutMargins = UIEdgeInsets(top: 8, left: 18, bottom: 10, right: 18)
         web.addSubview(map)
         button.setTitle("MOBIbike", for: .normal)
         button.titleLabel?.font = .preferredFont(forTextStyle: .headline)
@@ -119,6 +123,7 @@ final class MapHost: NSObject, MKMapViewDelegate {
         map.isHidden = f.width < 1 || f.height < 1
         guard !map.isHidden else { return }
         map.frame = CGRect(x: f.x, y: f.y, width: f.width, height: f.height)
+        map.layer.cornerRadius = f.round
         if let scene = waiting { fit(scene) }
     }
 

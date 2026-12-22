@@ -7,23 +7,25 @@ import { bounds, scene } from './map';
 import { setPush } from './notify';
 import type { Disruption } from './provider';
 import { PRESETS, type Weights } from './rank';
-import { circle, experience, exportData, favs, go, now, position, pushOn, rides, say, set, setFavs, settings, startSync, sync, syncNow, toggleLine, usage, wipe, type Favourites } from './state';
+import { boards, circle, experience, exportData, favs, go, nearStops, now, position, pushOn, rides, say, set, setFavs, settings, startSync, sync, syncNow, toggleLine, usage, wipe, type Favourites } from './state';
 import { download } from './plan';
 import { day, Empty, here, Icon, Line, Loading, mins, money, PlaceInput, Problem, provider, time, Title, usePoll } from './ui';
 import { Speed } from './trips';
 
 export function Alerts() {
-  const [list, setList] = useState<Disruption[]>(), [error, setError] = useState<unknown>(), [filter, setFilter] = useState(''), [mine, setMine] = useState(favs.value.lines.length > 0);
+  // Eigene Linien sind die gemerkten und alles, was an gemerkten und nahen Haltestellen fährt.
+  const own = new Set([...favs.value.lines, ...[...favs.value.stops, ...nearStops.value].flatMap((s) => boards.value[s.id]?.list.map((d) => d.line) ?? [])]);
+  const [list, setList] = useState<Disruption[]>(), [error, setError] = useState<unknown>(), [filter, setFilter] = useState(''), [mine, setMine] = useState(own.size > 0);
   usePoll(() => { provider.disruptions().then((l) => { setList(l); setError(undefined); }).catch(setError); }, 120, []);
   useEffect(() => { scene.value = { lines: [], points: [] }; }, []);
   const f = filter.trim().toLowerCase(), at = now.value;
-  const rows = (list ?? []).filter((d) => (!mine || d.lines.some((l) => favs.value.lines.includes(l.name))) && (!f || d.lines.some((l) => l.name.toLowerCase() === f) || `${d.title} ${d.text}`.toLowerCase().includes(f)))
+  const rows = (list ?? []).filter((d) => (!mine || !!f || d.lines.some((l) => own.has(l.name))) && (!f || d.lines.some((l) => l.name.toLowerCase() === f) || `${d.title} ${d.text}`.toLowerCase().includes(f)))
     .map((d) => ({ d, active: d.periods.some(([a, b]) => a <= at && at <= b), next: Math.min(...d.periods.filter(([a]) => a > at).map(([a]) => a)) }))
     .filter((x) => x.active || Number.isFinite(x.next)).sort((a, b) => +b.active - +a.active || a.next - b.next);
   return <><Title back={false}>{t('Meldungen')}</Title>
     <div class="search"><label for="filter">{t('Linie, Halt oder Straße')}</label><input id="filter" type="search" value={filter} onInput={(e) => setFilter(e.currentTarget.value)} /></div>
-    <div class="chips"><button class={mine ? 'on' : ''} aria-pressed={mine} onClick={() => setMine(!mine)}>{t('Nur gemerkte Linien')}</button>{favs.value.lines.map((l) => <button onClick={() => toggleLine(l)} aria-label={t('Linie {x} nicht mehr merken', { x: l })}>{l} <Icon name="x" /></button>)}</div>
-    {!!error && <Problem error={error} />}{!list && !error && <Loading />}{list && !rows.length && <Empty>{mine ? t('Keine Meldungen für deine gemerkten Linien.') : t('Keine passenden Meldungen.')}</Empty>}
+    <div class="chips">{own.size > 0 && <button class={mine ? 'on' : ''} aria-pressed={mine} onClick={() => setMine(true)}>{t('Für mich')}</button>}<button class={mine ? '' : 'on'} aria-pressed={!mine} onClick={() => setMine(false)}>{t('Alle')}</button>{favs.value.lines.map((l) => <button onClick={() => toggleLine(l)} aria-label={t('Linie {x} nicht mehr merken', { x: l })}>{l} <Icon name="x" /></button>)}</div>
+    {!!error && <Problem error={error} />}{!list && !error && <Loading />}{list && !rows.length && <Empty>{mine && !f ? t('Keine Meldungen für deine Linien.') : t('Keine passenden Meldungen.')}</Empty>}
     <div class="alerts">{rows.map(({ d, active: on, next }) => <details class={on ? 'on' : ''}><summary><span class="lines">{d.lines.slice(0, 8).map((l) => <Line line={l.name} mode={l.mode} />)}{d.lines.length > 8 && ` +${d.lines.length - 8}`}</span><b>{d.title}</b><small>{on ? t('Aktuell') : t('Ab {x}', { x: `${day(next)} ${time(next)}` })}{!d.planned && ` · ${t('Kurzfristig')}`}</small></summary><p lang="de" dir="ltr">{d.text}</p>
       <div class="actions">{[...new Set(d.lines.map((l) => l.name))].slice(0, 6).map((l) => <button aria-pressed={favs.value.lines.includes(l)} class={favs.value.lines.includes(l) ? 'on' : ''} onClick={() => toggleLine(l)}><Icon name="bell" />{l}</button>)}</div></details>)}</div>
     <p class="source">{provider.attribution}</p></>;

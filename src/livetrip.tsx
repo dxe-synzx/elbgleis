@@ -129,6 +129,7 @@ export function Live() {
         {s.phase === 'ride' && s.leg && <><p><Line line={s.leg.line} mode={s.leg.mode} /> {t('Nächster Halt')}</p><strong>{s.nextStop?.name}</strong><p>{s.stopsLeft === 1 ? t('Hier aussteigen') : t('Noch {x} Halte bis {y}', { x: s.stopsLeft, y: s.leg.stops.at(-1)!.name })} · {mins(left)}</p></>}
         {s.phase === 'done' && <><p>{t('Angekommen')}</p><strong>{to.name}</strong></>}
         {s.phase !== 'done' && <p class="eta">{t('Ankunft {x}, noch {y}', { x: time(route.end), y: mins(s.minutesLeft) })}</p>}
+        {s.phase !== 'done' && s.phase !== 'before' && <i class="bar" style={{ '--p': `${Math.round(((now.value - route.start) / (route.end - route.start)) * 100)}%` }} />}
       </section>
       {s.phase === 'done' && <button class="primary wide" onClick={end}>{t('Fahrt abschließen')}</button>}
       {s.problem && <div class={`notice ${s.problem.kind === 'tight' ? 'warn' : 'bad'}`} role="alert"><Icon name="alert" /><div><b>{problemText(s.problem.kind)}</b><br />{s.problem.at}</div>{s.problem.stop && <button onClick={() => { const x = s.problem!.stop!; setAlt({ id: x.id, name: x.name, city: '', kind: 'stop', pos: x.pos }); }}>{t('Alternativen')}</button>}</div>}

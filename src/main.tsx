@@ -3,6 +3,10 @@ import '@fontsource/barlow/latin-ext-400.css';
 import '@fontsource/barlow/latin-600.css';
 import '@fontsource/barlow/latin-ext-600.css';
 import '@fontsource/barlow/latin-700.css';
+import '@fontsource/barlow-condensed/latin-600.css';
+import '@fontsource/barlow-condensed/latin-ext-600.css';
+import '@fontsource/barlow-condensed/latin-700.css';
+import '@fontsource/barlow-condensed/latin-ext-700.css';
 import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { effect } from '@preact/signals';
 import { render } from 'preact';
@@ -58,9 +62,12 @@ effect(() => {
   root.style.setProperty('--user', s.accent);
   // Helle Akzentfarben wie Gelb brauchen dunkle Schrift und auf Weiß einen dunkleren Ton.
   const [r, g, b] = [1, 3, 5].map((i) => (parseInt(s.accent.slice(i, i + 2), 16) / 255) ** 2.2);
-  root.classList.toggle('bright', 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18);
+  const bright = 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18;
+  root.classList.toggle('bright', bright);
+  // Auf der Startseite steht die Uhr des Systems auf der Akzentfarbe.
+  const night = view.value.tab === 'home' ? !bright : dark();
   // Auf Android liegt die Leiste auf festem dunklem Grund.
-  if (Capacitor.isNativePlatform()) void SystemBars.setStyle({ style: dark() || Capacitor.getPlatform() === 'android' ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {});
+  if (Capacitor.isNativePlatform()) void SystemBars.setStyle({ style: night || Capacitor.getPlatform() === 'android' ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {});
   root.style.fontSize = `${s.scale * (s.simple ? 1.2 : 1) * 100}%`;
 });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { settings.value = { ...settings.value }; });

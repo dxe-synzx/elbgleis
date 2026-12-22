@@ -7,12 +7,14 @@ import { scene } from './map';
 import { calendar, download, meetingPoints, plan, type Plan } from './plan';
 import type { Leg, Place, Route } from './provider';
 import { cost, isCancelled, isRide, legEnd, legStart, PRESETS, rank, reliability, transfers, walkMinutes } from './rank';
-import { active, activeWeights, experience, favs, go, now, pinned, remember, say, set, setFavs, settings, usualDelay, type View } from './state';
+import { active, activeWeights, experience, favs, go, now, pinned, position, remember, say, set, setFavs, settings, usualDelay, type View } from './state';
 import { Crowd, day, Delay, Empty, Icon, Line, Loading, mins, MODE, money, PlaceInput, Problem, time, Title } from './ui';
 
 const local = (ms: number) => { const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
 export const showRoute = (r: Route, extra: typeof scene.value.points = [], fit = r.id + (extra.length ? '+' : '')) => {
-  const first = r.legs.find((l) => l.path.length)?.path[0], last = r.legs.findLast((l) => l.path.length)?.path.at(-1);
+  const start = r.legs.find((l) => l.path.length)?.path[0], me = position.peek(),
+    // Am eigenen Standort steht schon der blaue Punkt, die Marke würde ihn verdecken.
+    first = start && me && distance(start, me) < 80 ? undefined : start, last = r.legs.findLast((l) => l.path.length)?.path.at(-1);
   scene.value = { fit, lines: r.legs.map((l) => ({ path: l.path, mode: l.mode === 'bike' ? 'bike' as const : l.mode })), points: [...(first ? [{ pos: first, label: t('Start'), kind: 'end' as const }] : []), ...(last ? [{ pos: last, label: t('Ziel'), kind: 'end' as const }] : []), ...extra] };
 };
 
@@ -52,11 +54,11 @@ function labels(routes: Route[]): Map<string, string> {
 }
 
 function RouteCard({ route: r, tag, top, onOpen }: { route: Route; tag?: string; top?: boolean; onOpen(): void }) {
-  const c = chance(r), walk = walkMinutes(r), first = r.legs.find(isRide), dead = isCancelled(r);
+  const c = chance(r), walk = walkMinutes(r), first = r.legs.find(isRide), dead = isCancelled(r), wait = Math.floor((r.start - now.value) / 60000);
   return (
     <button class={`card ${top ? 'top' : ''} ${dead ? 'cancelled' : ''}`} onClick={onOpen}>
       <span class="cardhead"><strong><bdi>{time(r.start)}</bdi> – <bdi>{time(r.end)}</bdi></strong><span>{mins((r.end - r.start) / 60000)}</span></span>
-      {(top || tag || dead) && <span class={`tag ${dead ? 'bad' : ''}`}>{dead ? t('Fällt aus') : [top && t('Empfehlung'), tag && t(tag)].filter(Boolean).join(' · ')}</span>}
+      {(top || tag || dead || (wait >= 0 && wait < 60)) && <span class="tags">{dead ? <span class="tag bad">{t('Fällt aus')}</span> : <>{top && <span class="tag best">{t('Empfehlung')}</span>}{wait >= 0 && wait < 60 && <span class="tag">{wait ? t('Los in {x} min', { x: wait }) : t('Jetzt losgehen')}</span>}{tag && <span class="tag">{t(tag)}</span>}</>}</span>}
       <Ribbon route={r} />
       <span class="facts">
         {first && <Delay planned={first.stops[0].dep} real={first.stops[0].depReal} cancelled={first.stops[0].cancelled} />}

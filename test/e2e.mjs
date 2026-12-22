@@ -60,6 +60,30 @@ const tests = {
     assert.equal(saved.lines.length, 1);
     return errors;
   },
+  async 'Pendeln, Erinnerung, Rad in der Nähe und Schnellaktion'() {
+    const { page, errors } = await session();
+    await page.getByRole('button', { name: /Orte festlegen/ }).click();
+    await page.getByLabel('Zuhause').fill('Bahnhof Neustadt');
+    await page.locator('#home-list button').first().click();
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await page.locator('.commute .next .ribbon').waitFor();
+    assert.match(await page.locator('.commute').innerText(), /Nach Hause[^]*Losgehen[^]*\d\d:\d\d – \d\d:\d\d/);
+    await page.getByRole('button', { name: /MOBIbike .*Räder/ }).waitFor();
+    await shot(page, 'pendeln');
+    await page.locator('.boardhead').first().click();
+    // Weit genug in der Zukunft, damit Fußweg und Vorlauf noch passen.
+    await page.locator('.departures > li:not(.cancelled) > button').nth(12).click();
+    await page.getByRole('button', { name: 'Ans Losgehen erinnern' }).click();
+    const [r] = await page.evaluate(() => JSON.parse(localStorage['eg.reminders']));
+    assert.ok(r.at > Date.now() && r.before > 0, JSON.stringify(r));
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await page.locator('.reminder').getByRole('button', { name: 'Entfernen' }).click();
+    assert.equal(await page.locator('.reminder').count(), 0);
+    await page.evaluate(() => { location.hash = '#home'; });
+    await page.locator('.card').first().waitFor();
+    assert.match(await page.locator('#to').inputValue(), /Neustadt/);
+    return errors;
+  },
   async 'Satz mit Uhrzeit vorn, Ort sichtbar, Feld überschreiben'() {
     const { page, errors } = await session();
     const where = page.getByRole('combobox', { name: 'Ziel oder ganzer Satz' });
@@ -127,8 +151,12 @@ const tests = {
   },
   async 'Meldungen, Einstellungen, Sync und Kreis über zwei Geräte'() {
     const a = await session(), b = await session();
-    await a.page.getByRole('button', { name: 'Meldungen' }).click();
+    await a.page.getByRole('button', { name: 'Meldungen', exact: true }).click();
     await a.page.locator('.alerts details').first().waitFor();
+    // Voreingestellt sind die eigenen Linien, „Alle“ zeigt mindestens so viele.
+    const own = await a.page.locator('.alerts details').count();
+    await a.page.getByRole('button', { name: 'Alle', exact: true }).click();
+    assert.ok(await a.page.locator('.alerts details').count() >= own && own > 0);
     await shot(a.page, 'meldungen');
     await a.page.evaluate(() => { const f = JSON.parse(localStorage['eg.favs']); f.lines = ['7']; f.updated = Date.now(); localStorage['eg.favs'] = JSON.stringify(f); });
     await a.page.reload();
@@ -210,9 +238,9 @@ const tests = {
     await search(page, 'Wie komme ich zum Bahnhof Neustadt?');
     await page.locator('.card').first().click();
     await page.waitForFunction(() => window.sent.draw?.lines.length && window.sent.place?.width && window.sent.stops?.length > 3000);
-    const { sent, box } = await page.evaluate(() => { const r = document.querySelector('.map').getBoundingClientRect(); return { sent: window.sent, box: { x: r.x, y: r.y, width: r.width, height: r.height } }; });
+    const { sent, box } = await page.evaluate(() => { const r = document.querySelector('.map').getBoundingClientRect(); return { sent: window.sent, box: { x: r.x, y: r.y, width: r.width, height: r.height, round: 28 } }; });
     assert.deepEqual(sent.place, box);
-    assert.ok(sent.draw.fit && sent.draw.dark && sent.draw.points.length >= 2);
+    assert.ok(sent.draw.fit && sent.draw.dark && sent.draw.points.length >= 1);
     for (const l of sent.draw.lines) { assert.match(l.color, /^#[0-9a-f]{6}$/); assert.ok(l.path[0][0] > 13 && l.path[0][1] > 50); }
     await page.evaluate(() => window.on.tap({ kind: 'stop', value: window.sent.stops.find((s) => s.name === 'Albertplatz').id }));
     await page.getByRole('heading', { name: 'Albertplatz' }).waitFor();

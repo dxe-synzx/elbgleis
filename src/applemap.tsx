@@ -21,7 +21,7 @@ export function AppleMap() {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = box.current!, fail = (e: unknown) => console.error('Apple-Karte', e);
-    const place = () => { const r = el.getBoundingClientRect(); native.place(json({ x: r.x, y: r.y, width: r.width, height: r.height })).catch(fail); };
+    const place = () => { const r = el.getBoundingClientRect(); native.place(json({ x: r.x, y: r.y, width: r.width, height: r.height, round: parseFloat(getComputedStyle(el.parentElement!).borderBottomLeftRadius) || 0 })).catch(fail); };
     const ro = new ResizeObserver(place);
     ro.observe(el);
     ro.observe(document.body);
@@ -47,7 +47,7 @@ export function AppleMap() {
       if (!on) void draw([]);
       else void bikeStations().catch(() => []).then((s) => { if (bikes.peek() && scene.peek().lines === lines) return draw(s); });
     });
-    return () => { stop(); ro.disconnect(); handles.forEach((h) => void h.then((x) => x.remove())); native.place(json({ x: 0, y: 0, width: 0, height: 0 })).catch(fail); };
+    return () => { stop(); ro.disconnect(); handles.forEach((h) => void h.then((x) => x.remove())); native.place(json({ x: 0, y: 0, width: 0, height: 0, round: 0 })).catch(fail); };
   }, []);
   return <div ref={box} class="map" />;
 }

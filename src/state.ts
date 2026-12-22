@@ -78,6 +78,9 @@ export const pinned = stored<{ route: Route; from: Place; to: Place }[]>('pinned
 export const boards = stored<Record<string, { at: number; list: Departure[] }>>('boards', {});
 /** Zuletzt gefundene Haltestellen in der Nähe, damit ihre Abfahrten auch offline zu sehen sind. */
 export const nearStops = stored<Place[]>('near', []);
+export interface Reminder { key: string; kind: 'leave'; at: number; title: string; body: string; before: number }
+/** Erinnerungen an einzelne Abfahrten. `before` ist der Abstand zur Abfahrt, damit sie bei Verspätung mitwandern. */
+export const reminders = stored<Reminder[]>('reminders', []);
 export const circle = stored<{ secret?: string; me: string; name: string; eta: boolean }>('circle', { me: newId(), name: '', eta: false });
 export const sync = stored<{ secret?: string }>('sync', {});
 export const pushOn = stored<{ id: string; on: boolean }>('push', { id: newId(), on: false });
@@ -87,6 +90,8 @@ setInterval(() => { now.value = Date.now(); }, 1000);
 export const online = signal(typeof navigator === 'undefined' || navigator.onLine);
 if (typeof window !== 'undefined') for (const e of ['online', 'offline']) window.addEventListener(e, () => { online.value = navigator.onLine; });
 export const position = signal<LngLat | undefined>(undefined);
+/** Eigene Position als Startpunkt der Auskunft. */
+export const spot = signal<Place | undefined>(undefined);
 export const toast = signal('');
 export function say(text: string) { toast.value = text; setTimeout(() => { if (toast.value === text) toast.value = ''; }, 5000); }
 
