@@ -16,6 +16,8 @@ appId: app.elbgleis
 - tapOn: "Ziel oder ganzer Satz"
 - inputText: "Bahnhof Neustadt"
 - pressKey: Enter
+# WebKit fragt je App-Start zusätzlich zur Systemfreigabe nach dem Standort.
+- tapOn: { text: "Erlauben|Allow|OK", optional: true }
 - extendedWaitUntil: { visible: ".*min zu Fu.*", timeout: 30000 }
 - takeScreenshot: 4-verbindung
 - tapOn: { text: ".*min zu Fu.*", index: 0 }

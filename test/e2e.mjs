@@ -39,6 +39,10 @@ const tests = {
     const { page, errors } = await session();
     await page.locator('.board li').first().waitFor();
     await shot(page, 'start');
+    // Enter direkt nach dem Tippen, noch bevor Vorschläge da sind.
+    await search(page, 'Bahnhof Neustadt');
+    assert.match(await page.locator('.search input').nth(1).inputValue(), /Neustadt/);
+    await page.goBack();
     await page.getByRole('combobox').fill('Postplatz');
     await page.getByRole('button', { name: /Beispiel/ }).count();
     await page.locator('.boardhead', { hasText: 'Postplatz' }).first().click();

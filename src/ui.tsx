@@ -120,6 +120,13 @@ export function PlaceInput({ id, label, value, onPick, onSentence, big }: { id: 
   const sentence = !!onSentence && isSentence(text);
   const pick = (p: Place) => { setText(p.name); setOpen(false); onPick(p); };
   const ask = () => { setOpen(false); onSentence!(text); };
+  // Die Liste kann noch zur vorigen Eingabe gehören, deshalb liest Enter das Feld und sucht selbst.
+  const enter = async (input: HTMLInputElement) => {
+    const q = input.value.trim(), same = () => input.isConnected && input.value.trim() === q;
+    if (onSentence && isSentence(q)) { setOpen(false); onSentence(q); return; }
+    if (q.length < 2 || q === value?.name) return;
+    try { const [p] = await find(q); if (!same()) return; if (p) pick(p); else setNote(t('Nichts gefunden.')); } catch { if (same()) setNote(t('Offline: nur Haltestellen durchsuchbar.')); }
+  };
   const locateMe = async () => { setOpen(false); setText(t('Standort wird gesucht …')); try { pick(await here()); } catch { setText(''); say(t('Standort nicht verfügbar')); } };
   const listen = () => {
     const Rec = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
@@ -141,7 +148,7 @@ export function PlaceInput({ id, label, value, onPick, onSentence, big }: { id: 
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setIndex((i) => Math.max(-1, Math.min(list.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))); }
             if (e.key === 'Escape') setOpen(false);
-            if (e.key === 'Enter') { e.preventDefault(); if (index < 0 && sentence) ask(); else if (list[Math.max(0, index)] && text.trim()) pick(list[Math.max(0, index)]); }
+            if (e.key === 'Enter') { e.preventDefault(); if (index >= 0) pick(list[index]); else void enter(e.currentTarget); }
           }} />
         {onSentence && canListen && <button type="button" class="round" aria-label={t('Sprechen')} onClick={listen}><Icon name="mic" /></button>}
         <button type="button" class="round" aria-label={t('Mein Standort')} onClick={locateMe}><Icon name="locate" /></button>
