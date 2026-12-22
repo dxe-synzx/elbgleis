@@ -1,0 +1,78 @@
+{
+  "name": "elbgleis",
+  "productName": "Elbgleis",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Unabhängige Mobilitäts-App für Dresden und Sachsen",
+  "author": "Elbgleis",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "e2e": "node test/e2e.mjs",
+    "start": "node server/server.mjs",
+    "stops": "node scripts/stops.mjs",
+    "desktop": "npm run build && electron .",
+    "dist": "npm run build && electron-builder --publish never",
+    "mobile": "npm run build && cap sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/local-notifications": "^9.0.1",
+    "@fontsource/barlow": "^5.3.1",
+    "@preact/signals": "^2.12.0",
+    "lucide-static": "^1.95.0",
+    "maplibre-gl": "^6.23.1",
+    "preact": "^11.3.0",
+    "web-push": "^4.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
+    "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^26.6.12",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  },
+  "build": {
+    "appId": "app.elbgleis",
+    "productName": "Elbgleis",
+    "directories": {
+      "output": "release",
+      "buildResources": "desktop"
+    },
+    "files": [
+      "dist/**",
+      "desktop/main.cjs",
+      "package.json",
+      "!node_modules/**"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "desktop/icon.png"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.navigation",
+      "icon": "desktop/icon.png"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Utility",
+      "icon": "desktop/icon.png"
+    }
+  }
+}

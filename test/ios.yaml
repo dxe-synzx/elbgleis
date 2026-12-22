@@ -1,0 +1,23 @@
+appId: app.elbgleis
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil: { visible: "Wohin.*", timeout: 60000 }
+- takeScreenshot: 1-start
+- tapOn: "Karte"
+- extendedWaitUntil: { visible: "MOBIbike", timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 2-karte
+- tapOn: "MOBIbike"
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 3-raeder
+- tapOn: "Start"
+- tapOn: "Ziel oder ganzer Satz"
+- inputText: "Bahnhof Neustadt"
+- pressKey: Enter
+- extendedWaitUntil: { visible: ".*min zu Fu.*", timeout: 30000 }
+- takeScreenshot: 4-verbindung
+- tapOn: { text: ".*min zu Fu.*", index: 0 }
+- extendedWaitUntil: { visible: "Fahrt begleiten", timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 5-route
