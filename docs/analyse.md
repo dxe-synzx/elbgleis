@@ -71,7 +71,7 @@ Nutzen, Machbarkeit und Daten von 1 bis 5 (5 = am besten), Aufwand in S/M/L.
 
 1. **Rechte klären:** VVO anfragen, Name und Marke prüfen, Impressum und Datenschutzerklärung.
 2. **Server:** HTTPS-Domain, `VAPID_SUBJECT`, `VITE_API`.
-3. **Geräte:** Android läuft im Emulator (Android 16); offen sind echte Geräte, Signatur und iOS auf einem Mac.
-4. **Nativ:** Apple-Karte und iOS-Build auf einem Mac prüfen, iOS Live Activity, dann Watch.
+3. **Geräte:** Android läuft im Emulator (Android 16); iOS läuft im iPhone- und iPad-Simulator (iOS 27, Codemagic-Ablauf `ios`); offen sind echte Geräte und Signatur.
+4. **Nativ:** iOS Live Activity, dann Watch.
 5. **Daten:** DB als zweite Quelle für Züge, Servermessung der Pünktlichkeit.
 6. **Deutschland:** zweiter `Provider`, z. B. auf Transitous.
