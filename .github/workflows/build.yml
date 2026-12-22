@@ -54,7 +54,7 @@ jobs:
       - run: npm run build && npx cap sync ios
       - run: |
           set -o pipefail
-          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tee xcodebuild.log | grep -E 'error:|warning: .*AppleMap|BUILD'
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build | tee xcodebuild.log | grep -E 'error:|warning: .*AppleMap|BUILD'
         working-directory: ios/App
       - run: curl -fsSL https://get.maestro.mobile.dev | bash && echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
       - run: bash test/ios.sh

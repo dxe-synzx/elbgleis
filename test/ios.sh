@@ -3,6 +3,7 @@
 set -uo pipefail
 app=ios/App/build/Build/Products/Debug-iphonesimulator/App.app id=app.elbgleis fail=0
 mkdir -p shots
+codesign -dv "$app" 2>&1 | grep -E 'Signature|Identifier'
 say() { echo "[$(date +%H:%M:%S)] $*"; }
 # macOS hat kein `timeout`.
 limit() { local s=$1; shift; perl -e 'alarm shift; exec @ARGV' "$s" "$@"; }
@@ -11,9 +12,14 @@ for kind in iPhone iPad; do
   dev=$(grep -E "^ +$kind" shots/geraete.txt | head -1 | grep -oE '[0-9A-F-]{36}')
   say "$kind $dev: hochfahren"
   limit 60 xcrun simctl boot "$dev"
-  limit 240 xcrun simctl bootstatus "$dev" || say "$kind: Start nicht bestätigt, versuche es trotzdem"
+  limit 300 xcrun simctl bootstatus "$dev" | grep -v "Status=\|Waiting\|Reason\|Elapsed" || true
   say "$kind: App installieren"
-  limit 90 xcrun simctl install "$dev" "$app" || { say "$kind: Installation fehlgeschlagen"; fail=1; continue; }
+  if ! limit 200 xcrun simctl install "$dev" "$app" && ! limit 120 xcrun simctl install "$dev" "$app"; then
+    say "$kind: Installation fehlgeschlagen"; 
+    uptime
+    limit 40 xcrun simctl spawn "$dev" log show --last 4m --style compact --predicate 'process == "installd"' | tail -40
+    exit 1 # das zweite Gerät würde genauso hängen
+  fi
   limit 30 xcrun simctl privacy "$dev" grant location "$id"
   limit 30 xcrun simctl location "$dev" set 51.05084,13.73352
   say "$kind: App starten"
