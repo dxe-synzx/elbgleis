@@ -10,7 +10,7 @@ workflows:
       xcode: latest
       vars:
         MAESTRO_CLI_NO_ANALYTICS: "1"
-        MAESTRO_DRIVER_STARTUP_TIMEOUT: "180000"
+        MAESTRO_DRIVER_STARTUP_TIMEOUT: "360000"
     scripts:
       - name: Web-App bauen
         script: npm ci && npm run build && npx cap sync ios
