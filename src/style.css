@@ -30,7 +30,8 @@ a { color: var(--accent); }
 button, input, select { font: inherit; color: inherit; }
 button { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 44px; padding: .4rem .95rem; border: 0; border-radius: 999px; background: var(--soft); font-weight: 600; cursor: pointer; text-align: start; }
 .contrast button, .contrast .card, .contrast .board { border: 2px solid var(--ink); }
-button:hover { background: color-mix(in oklab, var(--soft), var(--ink) 8%); }
+/* Auf Touchgeräten bliebe der Hover-Zustand nach dem Antippen stehen. */
+@media (hover: hover) { button:hover { background: color-mix(in oklab, var(--soft), var(--ink) 8%); } }
 button:active { transform: scale(.985); }
 button:disabled { opacity: .55; cursor: default; }
 button.on, .primary { background: var(--field); color: var(--on); }
@@ -100,13 +101,13 @@ nav button[aria-current] { color: var(--accent); }
 .cancelled .dir, .cancelled .point, .cancelled strong, li.cancelled > span, li.cancelled > bdi { text-decoration: line-through; } .cancelled small { text-decoration: none; display: inline-flex; }
 
 .boards { display: grid; gap: 22px; margin-top: 18px; }
-.boardhead { width: 100%; justify-content: space-between; background: none; padding: 0 0 4px; border-radius: 6px; border-bottom: 2px solid var(--ink); }
+.boardhead { width: 100%; justify-content: space-between; background: none; padding: 0 0 4px; border-radius: 0; border-bottom: 2px solid var(--ink); }
 .boardhead span { font-weight: 400; font-size: .88rem; color: var(--muted); }
 .board li, .departures > li > button { display: flex; align-items: center; gap: .75rem; width: 100%; padding: .6rem 0; border-radius: 0; background: none; font-weight: 400; }
 .board li, .departures > li { border-bottom: 1px solid var(--rule); }
 .dir { flex: 1; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 .dir small { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .6rem; font-weight: 400; margin-top: 2px; }
-.when { flex: none; color: var(--muted); } .when b { font-size: 1.45rem; color: var(--ink); } .when .far { font-size: 1rem; } .when.gone b { text-decoration: line-through; color: var(--muted); }
+.when { flex: none; color: var(--muted); } .when b { font-size: 1.45rem; color: var(--ink); } .when .far { display: inline-block; max-width: 5.5em; font-size: 1rem; line-height: 1.2; text-align: end; } .when.gone b { text-decoration: line-through; color: var(--muted); }
 .departures .late { opacity: .72; }
 .detail { padding: 0 0 14px; display: grid; gap: 10px; justify-items: start; font-size: .95rem; } .detail > * { max-width: 100%; }
 .stops { border-inline-start: 4px solid var(--accent); padding-inline-start: 12px; margin: 6px 0; }

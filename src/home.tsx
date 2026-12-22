@@ -6,7 +6,7 @@ import { closestTrip, vehiclePosition } from './live';
 import { scene } from './map';
 import type { Departure, Place, Trip } from './provider';
 
-import { active, boards, favs, go, locate, mayLocate, now, observe, online, pinned, position, say, set, settings, toggleLine, toggleStop, usualDelay, experience } from './state';
+import { active, boards, favs, go, locate, mayLocate, nearStops, now, observe, online, pinned, position, say, set, settings, toggleLine, toggleStop, usualDelay, experience } from './state';
 import { Crowd, Delay, Empty, find, here, Icon, Line, Loading, PlaceInput, moment, Problem, provider, time, Title, usePoll } from './ui';
 
 async function resolve(name: string | undefined): Promise<Place | undefined> {
@@ -55,7 +55,7 @@ export function useBoard(stop: Place, seconds = 30) {
 }
 
 const minutes = (d: Departure) => Math.floor(((d.real ?? d.planned) - now.value) / 60000);
-const When = ({ d }: { d: Departure }) => { const m = minutes(d); return <span class={`when ${d.cancelled ? 'gone' : ''}`}>{m < 1 ? t('jetzt') : m < 60 ? <><b>{m}</b> min</> : <b class={minutes(d) > 720 ? 'far' : ''}>{moment(d.real ?? d.planned)}</b>}</span>; };
+const When = ({ d }: { d: Departure }) => { const m = minutes(d), at = d.real ?? d.planned; return <span class={`when ${d.cancelled ? 'gone' : ''}`}>{m < 1 ? t('jetzt') : m < 60 ? <><b>{m}</b> min</> : <b class={new Date(at).toDateString() !== new Date().toDateString() ? 'far' : ''}>{moment(at)}</b>}</span>; };
 
 function BoardCard({ stop }: { stop: Place }) {
   const { board, error } = useBoard(stop, 45);
@@ -79,10 +79,11 @@ function BoardCard({ stop }: { stop: Place }) {
 }
 
 export function Home() {
-  const [near, setNear] = useState<Place[]>([]), [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false), near = nearStops.value;
   const nearby = async () => {
     setBusy(true);
-    try { setNear((await provider.near(await locate())).filter((p) => p.kind === 'stop').slice(0, 3)); } catch { say(t('Standort nicht verfügbar')); }
+    try { nearStops.value = (await provider.near(await locate())).filter((p) => p.kind === 'stop').slice(0, 3); }
+    catch { if (online.value) say(t('Standort nicht verfügbar')); else if (!near.length) say(t('Keine Verbindung zur Auskunft.')); }
     setBusy(false);
   };
   useEffect(() => {
@@ -109,7 +110,7 @@ export function Home() {
       {pinned.value.length > 0 && <section class="saved"><h2>{t('Gemerkte Verbindungen')}</h2>{pinned.value.map((p) => (
         <div class="row" key={p.route.id}><button class="grow" onClick={() => go({ tab: 'route', ...p })}><b>{p.from.name} → {p.to.name}</b><small>{time(p.route.start)} – {time(p.route.end)}</small></button>
           <button class="round" aria-label={t('Entfernen')} onClick={() => { pinned.value = pinned.value.filter((x) => x !== p); }}><Icon name="x" /></button></div>))}</section>}
-      {shown.length > 0 && !near.length && <button class="center" disabled={busy} onClick={nearby}><Icon name="locate" />{t('Haltestellen in der Nähe')}</button>}
+      {shown.length > 0 && !position.value && <button class="center" disabled={busy} onClick={nearby}><Icon name="locate" />{t('Haltestellen in der Nähe')}</button>}
     </>
   );
 }

@@ -160,6 +160,7 @@ describe('Assistent', () => {
     expect(isSentence(text) || !/^(wie|ich|von|nach)/i.test(text)).toBe(true);
   });
   it('hält Ortsnamen nicht für Sätze', () => {
-    for (const s of ['Hauptbahnhof', 'Bahnhof Neustadt', 'Teplitzer Straße 50']) expect(isSentence(s)).toBe(false);
+    for (const s of ['Morgen um 8 zum hauptbahnhof', 'heute 18:30 nach Pirna']) expect(isSentence(s)).toBe(true);
+    for (const s of ['Hauptbahnhof', 'Bahnhof Neustadt', 'Teplitzer Straße 50', 'Am Hauptbahnhof 8', 'Weg zum Bahnhof 8']) expect(isSentence(s)).toBe(false);
   });
 });

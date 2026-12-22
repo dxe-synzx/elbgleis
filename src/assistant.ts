@@ -77,5 +77,7 @@ export function parseIntent(text: string, now = Date.now()): Intent {
   };
 }
 
-export const isSentence = (text: string) => /\s/.test(text.trim()) && /\b(wie|wann|ich|zeig\w*|welche\w*|möglichst|meine?|von .+ (nach|zu[mr]?)|nach hause|zur arbeit|letzte\w*)\b|^\s*(nach|zu[mr]?|ab|von)\s/i.test(text);
+/** Ziel und Zeit in einem Satz, z. B. „morgen um 8 zum Hauptbahnhof“. Ortsvorschläge würden die Zeit verlieren. */
+export const timed = (text: string) => { const i = parseIntent(text); return !!i.to && !!i.time; };
+export const isSentence = (text: string) => /\s/.test(text.trim()) && (timed(text) || /\b(wie|wann|ich|zeig\w*|welche\w*|möglichst|meine?|von .+ (nach|zu[mr]?)|nach hause|zur arbeit|letzte\w*)\b|^\s*(nach|zu[mr]?|ab|von)\s/i.test(text));
 export type { Weights };

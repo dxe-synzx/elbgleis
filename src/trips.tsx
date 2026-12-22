@@ -26,7 +26,11 @@ export function Ribbon({ route }: { route: Route }) {
       if (gap >= 1) parts.push({ w: gap });
       parts.push({ leg, w: Math.max(1, (legEnd(leg) - legStart(leg)) / 60000) });
       at = legEnd(leg);
-    } else { parts.push({ leg, w: Math.max(1, leg.minutes) }); at += leg.minutes * 60000; }
+    } else {
+      const last = parts.at(-1), w = Math.max(1, leg.minutes);
+      if (last?.leg?.mode === leg.mode) last.w += w; else parts.push({ leg, w });
+      at += leg.minutes * 60000;
+    }
   }
   return <div class="ribbon" aria-hidden="true">{parts.map(({ leg, w }) => <span class={leg ? `m-${leg.mode}` : 'gap'} style={{ flexGrow: w }}>{leg && (isRide(leg) ? <b dir="ltr">{leg.line}</b> : <Icon name={MODE[leg.mode].icon} />)}</span>)}</div>;
 }

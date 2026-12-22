@@ -60,6 +60,24 @@ const tests = {
     assert.equal(saved.lines.length, 1);
     return errors;
   },
+  async 'Satz mit Uhrzeit vorn, Ort sichtbar, Feld überschreiben'() {
+    const { page, errors } = await session();
+    const where = page.getByRole('combobox', { name: 'Ziel oder ganzer Satz' });
+    await where.fill('Morgen um 8 zum hauptbahnhof');
+    await page.waitForTimeout(2000);
+    assert.deepEqual(await page.locator('.suggest li b').allTextContents(), ['Verbindung suchen']);
+    await page.locator('.suggest li button').click();
+    await page.locator('.card').first().waitFor();
+    assert.equal(await page.locator('#to').inputValue(), 'Hauptbahnhof');
+    const d = new Date(); d.setDate(d.getDate() + 1);
+    assert.equal(await page.locator('input[type=datetime-local]').inputValue(), `${d.toLocaleDateString('sv')}T08:00`);
+    await page.locator('#to').click();
+    await page.keyboard.type('Pirna, Bahnhof');
+    assert.equal(await page.locator('#to').inputValue(), 'Pirna, Bahnhof');
+    await page.locator('#to-list li', { hasText: 'Pirna' }).first().click();
+    assert.match(await page.locator('#to').inputValue(), /, Pirna$/);
+    return errors;
+  },
   async 'Satz, Bewertung, Live-Fahrt und Freigabe'() {
     const { ctx, page, errors } = await session();
     await search(page, 'Wie komme ich zum Bahnhof Neustadt?');
@@ -138,7 +156,6 @@ const tests = {
     await page.waitForFunction(async () => (await (await caches.open('eg-shell-1')).keys()).length > 4);
     await page.locator('.boardhead').first().click();
     await page.locator('.departures > li').first().waitFor();
-    await page.getByRole('button', { name: 'Favorit' }).click();
     await page.getByRole('button', { name: 'Karte', exact: true }).click();
     await page.waitForTimeout(1000);
     await page.getByRole('button', { name: 'Ich', exact: true }).click();

@@ -76,6 +76,8 @@ export const usualDelay = (line: string) => { const e = experience.value[line]; 
 export const active = stored<{ route?: Route; from?: Place; to?: Place; saved: number; share?: string }>('active', { saved: 0 });
 export const pinned = stored<{ route: Route; from: Place; to: Place }[]>('pinned', []);
 export const boards = stored<Record<string, { at: number; list: Departure[] }>>('boards', {});
+/** Zuletzt gefundene Haltestellen in der Nähe, damit ihre Abfahrten auch offline zu sehen sind. */
+export const nearStops = stored<Place[]>('near', []);
 export const circle = stored<{ secret?: string; me: string; name: string; eta: boolean }>('circle', { me: newId(), name: '', eta: false });
 export const sync = stored<{ secret?: string }>('sync', {});
 export const pushOn = stored<{ id: string; on: boolean }>('push', { id: newId(), on: false });

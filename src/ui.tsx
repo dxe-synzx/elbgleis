@@ -28,7 +28,7 @@ import users from 'lucide-static/icons/users.svg?raw';
 import work from 'lucide-static/icons/briefcase.svg?raw';
 import x from 'lucide-static/icons/x.svg?raw';
 import { findStops } from './extras';
-import { isSentence } from './assistant';
+import { isSentence, timed } from './assistant';
 import { t, locale } from './i18n';
 import type { Mode, Occupancy, Place } from './provider';
 import { locate, position, recent, say } from './state';
@@ -104,27 +104,32 @@ export async function find(query: string): Promise<Place[]> {
   return hasNumber ? unique.sort((a, b) => +(b.kind === 'address') - +(a.kind === 'address')) : unique;
 }
 
+/** Außerhalb Dresdens gehört der Ort dazu, sonst sehen gleiche Straßennamen gleich aus. */
+const full = (p?: Place) => !p ? '' : p.city && p.city !== 'Dresden' && !p.name.includes(p.city) ? `${p.name}, ${p.city}` : p.name;
+
 export function PlaceInput({ id, label, value, onPick, onSentence, big }: { id: string; label: string; value?: Place; onPick(p?: Place): void; onSentence?(s: string): void; big?: boolean }) {
-  const [text, setText] = useState(value?.name ?? ''), [open, setOpen] = useState(false), [list, setList] = useState<Place[]>([]), [index, setIndex] = useState(-1), [note, setNote] = useState('');
+  const [text, setText] = useState(full(value)), [open, setOpen] = useState(false), [list, setList] = useState<Place[]>([]), [index, setIndex] = useState(-1), [note, setNote] = useState('');
   const run = useRef(0);
-  useEffect(() => { setText(value?.name ?? ''); }, [value?.id]);
+  // Beim Tippen verschwindet der gewählte Ort, die neue Eingabe muss stehen bleiben.
+  useEffect(() => { if (value || !open) setText(full(value)); }, [value?.id]);
   useEffect(() => {
     const n = ++run.current, q = text.trim();
     setIndex(-1); setNote('');
-    if (!open || q === value?.name) return;
+    if (!open || q === full(value)) return;
+    if (onSentence && timed(q)) { setList([]); return; }
     if (q.length < 2) { setList(recent.value); return; }
     void findStops(q, position.value).then((l) => { if (n === run.current) setList(l); }).catch(() => {});
     const timer = setTimeout(() => find(q).then((l) => { if (n === run.current) { setList(l); if (!l.length) setNote(t('Nichts gefunden.')); } }).catch(() => { if (n === run.current) setNote(t('Offline: nur Haltestellen durchsuchbar.')); }), 250);
     return () => clearTimeout(timer);
   }, [text, open]);
   const sentence = !!onSentence && isSentence(text);
-  const pick = (p: Place) => { setText(p.name); setOpen(false); onPick(p); };
+  const pick = (p: Place) => { setText(full(p)); setOpen(false); onPick(p); };
   const ask = () => { setOpen(false); onSentence!(text); };
   // Die Liste kann noch zur vorigen Eingabe gehören, deshalb liest Enter das Feld und sucht selbst.
   const enter = async (input: HTMLInputElement) => {
     const q = input.value.trim(), same = () => input.isConnected && input.value.trim() === q;
     if (onSentence && isSentence(q)) { setOpen(false); onSentence(q); return; }
-    if (q.length < 2 || q === value?.name) return;
+    if (q.length < 2 || q === full(value)) return;
     try { const [p] = await find(q); if (!same()) return; if (p) pick(p); else setNote(t('Nichts gefunden.')); } catch { if (same()) setNote(t('Offline: nur Haltestellen durchsuchbar.')); }
   };
   const locateMe = async () => { setOpen(false); setText(t('Standort wird gesucht …')); try { pick(await here()); } catch { setText(''); say(t('Standort nicht verfügbar')); } };
