@@ -2,6 +2,7 @@ appId: app.elbgleis
 ---
 - launchApp:
     stopApp: true
+    arguments: { AppleLanguages: "(de)", AppleLocale: "de_DE" }
 - extendedWaitUntil: { visible: "Wohin.*", timeout: 60000 }
 - takeScreenshot: 1-start
 - tapOn: "Karte"
