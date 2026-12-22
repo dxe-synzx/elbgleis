@@ -6,7 +6,7 @@ import { closestTrip, vehiclePosition } from './live';
 import { scene } from './map';
 import type { Departure, Place, Trip } from './provider';
 
-import { active, boards, favs, go, locate, now, observe, online, pinned, position, say, set, settings, toggleLine, toggleStop, usualDelay, experience } from './state';
+import { active, boards, favs, go, locate, mayLocate, now, observe, online, pinned, position, say, set, settings, toggleLine, toggleStop, usualDelay, experience } from './state';
 import { Crowd, Delay, Empty, find, here, Icon, Line, Loading, PlaceInput, moment, Problem, provider, time, Title, usePoll } from './ui';
 
 async function resolve(name: string | undefined): Promise<Place | undefined> {
@@ -87,7 +87,7 @@ export function Home() {
   };
   useEffect(() => {
     scene.value = { lines: [], points: [] };
-    void navigator.permissions?.query({ name: 'geolocation' }).then((p) => { if (p.state === 'granted') void nearby(); }).catch(() => {});
+    void mayLocate().then((ok) => { if (ok) void nearby(); }).catch(() => {});
   }, []);
   const shown = [...favs.value.stops, ...near.filter((n) => !favs.value.stops.some((f) => f.id === n.id))];
   return (

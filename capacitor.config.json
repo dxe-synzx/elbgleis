@@ -1,1 +1,1 @@
-{ "appId": "app.elbgleis", "appName": "Elbgleis", "webDir": "dist", "backgroundColor": "#0f1113", "plugins": { "LocalNotifications": { "smallIcon": "ic_stat_tram" } }, "server": { "androidScheme": "https" } }
+{ "appId": "app.elbgleis", "appName": "Elbgleis", "webDir": "dist", "backgroundColor": "#0f1113", "plugins": { "LocalNotifications": { "smallIcon": "ic_stat_tram" } }, "android": { "includePlugins": ["@capacitor/local-notifications"] }, "server": { "androidScheme": "https" } }

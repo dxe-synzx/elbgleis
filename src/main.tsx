@@ -12,7 +12,7 @@ import { lang, t } from './i18n';
 import { Follow, Live, publish, refreshLive } from './livetrip';
 import { dark, MapView } from './map';
 import { Alerts, Me, tellCircle } from './more';
-import { active, circle, favs, go, online, position, settings, sync, syncNow, toast, view, type View } from './state';
+import { active, circle, favs, go, locate, online, settings, sync, syncNow, toast, view, type View } from './state';
 import './style.css';
 import { Bike, Meet, RouteView, Trips } from './trips';
 import { Icon, type IconName } from './ui';
@@ -84,7 +84,7 @@ setInterval(() => { if (view.value.tab !== 'live' || document.hidden) void refre
 setInterval(() => {
   const { share, route } = active.value;
   if (!route) return;
-  if (share) navigator.geolocation?.getCurrentPosition((p) => { position.value = [p.coords.longitude, p.coords.latitude]; void publish(); }, () => void publish(), { enableHighAccuracy: true, timeout: 10000 });
+  if (share) void locate().catch(() => {}).then(() => publish());
   if (circle.value.secret && circle.value.eta) void tellCircle({ text: t('Unterwegs'), eta: route.end }).catch(() => {});
 }, 30000);
 let timer: ReturnType<typeof setTimeout>;

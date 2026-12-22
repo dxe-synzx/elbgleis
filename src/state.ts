@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+import { Geolocation } from '@capacitor/geolocation';
 import { effect, signal, type Signal } from '@preact/signals';
 import type { LngLat } from './geo';
 import type { Departure, Mode, Place, Route, TripQuery } from './provider';
@@ -86,11 +88,19 @@ export const position = signal<LngLat | undefined>(undefined);
 export const toast = signal('');
 export function say(text: string) { toast.value = text; setTimeout(() => { if (toast.value === text) toast.value = ''; }, 5000); }
 
-export function locate(): Promise<LngLat> {
+const ios = Capacitor.getPlatform() === 'ios';
+export async function locate(): Promise<LngLat> {
+  // Im WebView fragt iOS bei jedem App-Start ein zweites Mal („localhost“), über die Systemschnittstelle nur einmal.
+  if (ios) {
+    const { coords } = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 12000, maximumAge: 20000 });
+    return position.value = [coords.longitude, coords.latitude];
+  }
   return new Promise((ok, fail) => navigator.geolocation
     ? navigator.geolocation.getCurrentPosition((p) => ok(position.value = [p.coords.longitude, p.coords.latitude]), fail, { enableHighAccuracy: true, timeout: 12000, maximumAge: 20000 })
     : fail(new Error('Kein Standort')));
 }
+
+export const mayLocate = async () => ios ? (await Geolocation.checkPermissions()).location === 'granted' : (await navigator.permissions.query({ name: 'geolocation' })).state === 'granted';
 
 export type View =
   | { tab: 'home' | 'alerts' | 'me' | 'map' } | { tab: 'trips'; from?: Place; to?: Place; time?: number; arrive?: boolean; note?: string }
