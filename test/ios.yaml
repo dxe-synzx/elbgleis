@@ -12,13 +12,11 @@ appId: app.elbgleis
 - tapOn: "MOBIbike"
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 3-raeder
-# Räder mehrfach aus- und einblenden und die Karte schieben: So werden Marken wiederverwendet.
-- repeat:
-    times: 3
-    commands:
-      - tapOn: "MOBIbike"
-      - tapOn: "MOBIbike"
-      - swipe: { start: "50%, 65%", end: "40%, 35%", duration: 300 }
+# Räder ausblenden, Karte schieben, wieder einblenden: So werden Marken wiederverwendet.
+# Nicht bei sichtbaren Rädern schieben, das Auslesen der vielen Marken dauert auf dem iPad Minuten.
+- tapOn: "MOBIbike"
+- swipe: { start: "50%, 65%", end: "40%, 35%", duration: 300 }
+- tapOn: "MOBIbike"
 - assertVisible: "MOBIbike"
 - tapOn: "Start"
 - tapOn: "Ziel oder ganzer Satz"
