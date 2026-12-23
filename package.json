@@ -13,6 +13,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "web": "tsc --noEmit && vite build --mode web --outDir release/web",
+    "web:privat": "tsc --noEmit && vite build --mode privat --outDir release/privat --emptyOutDir && node -e \"fs.copyFileSync('server/zugang.js','release/privat/_worker.js')\"",
     "test": "vitest run",
     "e2e": "node test/e2e.mjs",
     "start": "node server/server.mjs",

@@ -3,15 +3,15 @@ import { ios } from './applemap';
 import { t } from './i18n';
 import { Title } from './ui';
 
-const operator = (import.meta.env.VITE_OPERATOR ?? '') as string, mail = (import.meta.env.VITE_OPERATOR_MAIL ?? '') as string, hosted = !!import.meta.env.VITE_STATIC;
+const operator = (import.meta.env.VITE_OPERATOR ?? '') as string, mail = (import.meta.env.VITE_OPERATOR_MAIL ?? '') as string, hosted = !!import.meta.env.VITE_STATIC, closed = !!import.meta.env.VITE_PRIVATE;
 
 /** Rechtstexte bleiben deutsch: Nur diese Fassung wird gepflegt. */
 export const Legal = () => <><Title>{t('Impressum und Datenschutz')}</Title><div class="me legal" lang="de" dir="ltr">
   <section><h2>Impressum</h2>
-    {operator ? <p>{operator.split('|').map((x) => <>{x}<br /></>)}E-Mail: <a href={`mailto:${mail}`}>{mail}</a></p> : <p>Private Testversion, nicht veröffentlicht.</p>}
+    {operator ? <p>{operator.split('|').map((x) => <>{x}<br /></>)}E-Mail: <a href={`mailto:${mail}`}>{mail}</a></p> : <p>{closed ? 'Private Fassung für einen festen Kreis, nur mit Zugangscode.' : 'Private Testversion, nicht veröffentlicht.'}</p>}
     <p>Elbgleis ist ein privates, kostenloses und werbefreies Projekt. Es gehört nicht zum VVO, zur DVB oder zu einem anderen Verkehrsunternehmen. Alle Angaben ohne Gewähr.</p></section>
   <section><h2>Datenschutz in Kürze</h2>
-    <p>Es gibt kein Konto, keine Werbung, keine Cookies und keine Nutzungsanalyse. Favoriten, Orte, Einstellungen und Reisehistorie liegen nur auf deinem Gerät. Du kannst sie unter „Ich“ jederzeit exportieren oder löschen.</p>
+    <p>Es gibt kein Konto, keine Werbung, {closed ? 'nur ein Cookie für deinen Zugangscode' : 'keine Cookies'} und keine Nutzungsanalyse. Favoriten, Orte, Einstellungen und Reisehistorie liegen nur auf deinem Gerät. Du kannst sie unter „Ich“ jederzeit exportieren oder löschen.</p>
     {operator && <p>Verantwortlich ist die im Impressum genannte Person.</p>}</section>
   <section><h2>Wohin Daten gehen</h2>
     <p>Dein Gerät fragt die folgenden Dienste direkt ab. Sie erhalten dabei immer deine IP-Adresse und technische Angaben deines Browsers oder Geräts und können sie in eigener Verantwortung speichern.</p>

@@ -62,6 +62,7 @@ Open http://localhost:8787 and you are looking at real departures.
 |---|---|---|
 | Web | works | `npm run build && npm start` |
 | Web without a server | works | `npm run web` (put your legal notice in `.env.web.local`, output in `release/web`) |
+| Private web app for friends | tested locally | `npm run web:privat`, upload `release/privat` to Cloudflare Pages and set the secret `ZUGANGSCODES` (`name code` pairs separated by commas, codes of 20+ characters) |
 | Windows | works | `npm run dist` |
 | Android | tested in the emulator (Android 16) | `npm run mobile`, then `./gradlew assembleDebug` in `android/` (JDK 21, SDK 37) |
 | iPhone, iPad | runs on an iPhone 13 (iOS 27) | `npm run mobile`, then Xcode. Native Apple Maps included |
