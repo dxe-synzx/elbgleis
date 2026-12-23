@@ -23,7 +23,9 @@ Eine App für Web, Android, iPhone, iPad und Computer. Ohne Werbung, ohne Tracki
 
 ## Ausprobieren
 
-Du brauchst [Node.js 24](https://nodejs.org).
+**Nur die App?** [Testversion für Android laden](https://github.com/dxe-synzx/elbgleis/releases/tag/v0.2.0).
+
+**Den Code starten?** Du brauchst [Node.js 24](https://nodejs.org).
 
 ```sh
 git clone https://github.com/dxe-synzx/elbgleis.git
