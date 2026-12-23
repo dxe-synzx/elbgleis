@@ -3,6 +3,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/lxap-dev/elbgleis/actions/workflows/build.yml"><img src="https://github.com/lxap-dev/elbgleis/actions/workflows/build.yml/badge.svg?branch=main" alt="Tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-ffd21f?labelColor=14130c" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/ads-none-ffd21f?labelColor=14130c" alt="No ads">
   <img src="https://img.shields.io/badge/account-not_needed-ffd21f?labelColor=14130c" alt="No account needed">
