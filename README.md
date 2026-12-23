@@ -44,7 +44,7 @@ One TypeScript codebase for web, Android, iPhone, iPad and desktop. No ads, no t
 
 ## Try it
 
-**Just want the app?** [Download the test version](https://github.com/dxe-synzx/elbgleis/releases/tag/v0.2.0) for Android.
+**Just want the app?** [Download the test version](https://github.com/dxe-synzx/elbgleis/releases/tag/v0.2.0) for Android or Windows.
 
 **Want to run the code?** You need [Node.js 24](https://nodejs.org).
 
