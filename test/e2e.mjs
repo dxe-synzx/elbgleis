@@ -1,9 +1,13 @@
 // End-to-End gegen die echte VVO-Auskunft: node test/e2e.mjs [Ordner für Bildschirmfotos]
 // Setzt `npm run build` voraus. Der Standort wird im Testbrowser auf den Postplatz gesetzt.
 import assert from 'node:assert/strict';
+import { execSync } from 'node:child_process';
+import { rmSync } from 'node:fs';
 import { once } from 'node:events';
 import { chromium } from 'playwright-core';
 process.env.VAPID_SUBJECT ??= 'mailto:test@example.org';
+// Die serverlose Fassung liegt während des Tests unter dist/web.
+execSync('npx vite build --mode web --outDir dist/web', { env: { ...process.env, VITE_OPERATOR: 'Test Person|Testweg 1|01067 Dresden', VITE_OPERATOR_MAIL: 'test@example.org' }, stdio: 'ignore' });
 const { createApp } = await import('../server/server.mjs');
 const { server } = createApp();
 server.listen(0);
@@ -248,6 +252,26 @@ const tests = {
     await page.waitForFunction(() => window.sent.place.width === 0);
     return errors;
   },
+  async 'Web-App ohne Server: keine toten Knöpfe, Impressum erreichbar'() {
+    const { page, errors } = await session();
+    const calls = [];
+    page.on('request', (r) => { if (r.url().includes('/api/')) calls.push(r.url()); });
+    await page.goto(`${base}web/`);
+    await search(page, 'Wie komme ich zum Bahnhof Neustadt?');
+    await page.locator('.card').first().click();
+    await page.getByRole('button', { name: 'Fahrt begleiten' }).click();
+    await page.getByRole('button', { name: 'Bahn verpasst' }).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Standort teilen' }).count(), 0);
+    await page.getByRole('button', { name: 'Ich', exact: true }).click();
+    for (const h of ['Familie und Freunde', 'Geräte abgleichen']) assert.equal(await page.getByRole('heading', { name: h }).count(), 0, h);
+    await page.getByRole('button', { name: 'Impressum und Datenschutz' }).click();
+    await page.getByText('Testweg 1').waitFor();
+    await shot(page, 'impressum');
+    await page.goto(`${base}web/?x#rechtliches`);
+    await page.getByRole('heading', { name: 'Impressum', exact: true }).waitFor();
+    assert.deepEqual(calls, []);
+    return errors;
+  },
   async 'Nichts liegt unter der Statusleiste'() {
     const { ctx, page, errors } = await session();
     await (await ctx.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom: 34 } });
@@ -286,6 +310,7 @@ if (failed) {
   if (shots) await Promise.all(pages.map((p, i) => p.screenshot({ path: `${shots}/fehler-${i}.png` }).catch(() => {})));
 }
 await browser.close();
+rmSync('dist/web', { recursive: true, force: true });
 server.close();
 server.closeAllConnections();
 process.exitCode = failed ? 1 : 0;

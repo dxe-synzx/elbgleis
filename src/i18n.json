@@ -350,7 +350,9 @@
   "Alle": "All",
   "Keine Meldungen für deine Linien.": "No alerts for your lines.",
   "{x} Räder, {y} m": "{x} bikes, {y} m",
-  "Losgehen": "Leave"
+  "Losgehen": "Leave",
+  "Impressum und Datenschutz": "Legal notice and privacy (German)",
+  "Alle Daten auf diesem Gerät endgültig löschen?": "Permanently delete all data on this device?"
  },
  "cs": {
   "Lege unter „Ich“ zuerst dein Zuhause fest.": "Nejdřív si v části „Já“ nastav domov.",
@@ -703,7 +705,9 @@
   "Alle": "Vše",
   "Keine Meldungen für deine Linien.": "Žádná hlášení pro vaše linky.",
   "{x} Räder, {y} m": "{x} kol, {y} m",
-  "Losgehen": "Odchod"
+  "Losgehen": "Odchod",
+  "Impressum und Datenschutz": "Právní informace a soukromí (německy)",
+  "Alle Daten auf diesem Gerät endgültig löschen?": "Trvale smazat všechna data v tomto zařízení?"
  },
  "pl": {
   "Lege unter „Ich“ zuerst dein Zuhause fest.": "Najpierw ustaw dom w sekcji „Ja”.",
@@ -1056,7 +1060,9 @@
   "Alle": "Wszystkie",
   "Keine Meldungen für deine Linien.": "Brak komunikatów dla twoich linii.",
   "{x} Räder, {y} m": "{x} rowerów, {y} m",
-  "Losgehen": "Wyjście"
+  "Losgehen": "Wyjście",
+  "Impressum und Datenschutz": "Nota prawna i prywatność (po niemiecku)",
+  "Alle Daten auf diesem Gerät endgültig löschen?": "Trwale usunąć wszystkie dane na tym urządzeniu?"
  },
  "tr": {
   "Lege unter „Ich“ zuerst dein Zuhause fest.": "Önce “Ben” bölümünde evini belirle.",
@@ -1409,7 +1415,9 @@
   "Alle": "Tümü",
   "Keine Meldungen für deine Linien.": "Hatların için duyuru yok.",
   "{x} Räder, {y} m": "{x} bisiklet, {y} m",
-  "Losgehen": "Çıkış"
+  "Losgehen": "Çıkış",
+  "Impressum und Datenschutz": "Künye ve gizlilik (Almanca)",
+  "Alle Daten auf diesem Gerät endgültig löschen?": "Bu cihazdaki tüm veriler kalıcı olarak silinsin mi?"
  },
  "uk": {
   "Lege unter „Ich“ zuerst dein Zuhause fest.": "Спершу вкажи дім у розділі «Я».",
@@ -1762,7 +1770,9 @@
   "Alle": "Усі",
   "Keine Meldungen für deine Linien.": "Немає повідомлень для ваших ліній.",
   "{x} Räder, {y} m": "{x} велосипедів, {y} м",
-  "Losgehen": "Вихід"
+  "Losgehen": "Вихід",
+  "Impressum und Datenschutz": "Правова інформація та приватність (німецькою)",
+  "Alle Daten auf diesem Gerät endgültig löschen?": "Остаточно видалити всі дані на цьому пристрої?"
  },
  "ar": {
   "Lege unter „Ich“ zuerst dein Zuhause fest.": "حدّد منزلك أولاً ضمن «أنا».",
@@ -2115,6 +2125,8 @@
   "Alle": "الكل",
   "Keine Meldungen für deine Linien.": "لا توجد تنبيهات لخطوطك.",
   "{x} Räder, {y} m": "{x} دراجات، {y} م",
-  "Losgehen": "الانطلاق"
+  "Losgehen": "الانطلاق",
+  "Impressum und Datenschutz": "البيانات القانونية والخصوصية (بالألمانية)",
+  "Alle Daten auf diesem Gerät endgültig löschen?": "هل تريد حذف جميع البيانات على هذا الجهاز نهائيًا؟"
  }
 }

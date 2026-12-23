@@ -1,5 +1,9 @@
 // Ende-zu-Ende-Verschlüsselung für Sync, Kreis und Standortfreigabe. Der Server sieht nur Chiffrat.
+import { Capacitor } from '@capacitor/core';
+
 export const API = (import.meta.env?.VITE_API ?? '') as string;
+/** Abgleich, Kreis, Freigaben und Push brauchen den eigenen Server. Apps und reines Webhosting haben ohne VITE_API keinen. */
+export const cloud = !!API || (!import.meta.env?.VITE_STATIC && !Capacitor.isNativePlatform() && globalThis.location?.protocol.startsWith('http'));
 /** Öffentliche Adresse für geteilte Links. In den nativen Apps ist die eigene Adresse nur lokal gültig. */
 export const site = () => (API ? `${API}/` : `${location.origin}${location.pathname}`);
 const enc = new TextEncoder();

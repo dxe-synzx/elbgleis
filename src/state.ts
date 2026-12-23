@@ -110,7 +110,7 @@ export async function locate(): Promise<LngLat> {
 export const mayLocate = async () => ios ? (await Geolocation.checkPermissions()).location === 'granted' : (await navigator.permissions.query({ name: 'geolocation' })).state === 'granted';
 
 export type View =
-  | { tab: 'home' | 'alerts' | 'me' | 'map' } | { tab: 'trips'; from?: Place; to?: Place; time?: number; arrive?: boolean; note?: string }
+  | { tab: 'home' | 'alerts' | 'me' | 'map' | 'legal' } | { tab: 'trips'; from?: Place; to?: Place; time?: number; arrive?: boolean; note?: string }
   | { tab: 'stop'; stop: Place } | { tab: 'route'; route: Route; from: Place; to: Place; saved?: number } | { tab: 'live' }
   | { tab: 'bike'; from: Place; to: Place } | { tab: 'meet' } | { tab: 'follow'; secret: string };
 export const view = signal<View>({ tab: 'home' });

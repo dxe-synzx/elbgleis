@@ -13,6 +13,7 @@ import { render } from 'preact';
 import { isSecret } from './cloud';
 import { Home, quick, Stop } from './home';
 import { lang, t } from './i18n';
+import { Legal } from './legal';
 import { Follow, Live, publish, refreshLive } from './livetrip';
 import { dark, MapView } from './map';
 import { Alerts, Me, tellCircle } from './more';
@@ -33,6 +34,7 @@ function Screen({ v }: { v: View }) {
     case 'bike': return <Bike from={v.from} to={v.to} />;
     case 'meet': return <Meet />;
     case 'follow': return <Follow secret={v.secret} />;
+    case 'legal': return <Legal />;
     case 'map': return null;
   }
 }
@@ -76,6 +78,7 @@ function openLink() {
   const [, key, secret] = /^#(folge|kreis)=([\w-]+)$/.exec(location.hash) ?? [], hash = location.hash;
   if (hash) history.replaceState(null, '', location.pathname);
   if (key === 'folge' && isSecret(secret)) go({ tab: 'follow', secret }, true);
+  else if (hash === '#rechtliches') go({ tab: 'legal' }, true);
   else if (key === 'kreis' && isSecret(secret)) {
     if (confirm(t('Dem Kreis beitreten? Geteilt wird nur, was du antippst.'))) { circle.value = { ...circle.value, secret }; void tellCircle({}).catch(() => {}); }
     go({ tab: 'me' }, true);

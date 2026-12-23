@@ -1,6 +1,6 @@
 import { effect, signal } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
-import { newSecret, Room, site } from './cloud';
+import { cloud, newSecret, Room, site } from './cloud';
 import type { LngLat } from './geo';
 import { t } from './i18n';
 import { alarms, liveState, retime, segments, updateLeg, vehiclePosition } from './live';
@@ -138,7 +138,7 @@ export function Live() {
       {alt && <section><h2>{t('Weiter ab {x}', { x: alt.name })}</h2><Alternatives from={alt} to={to} onPick={replace} /></section>}
       {s.phase !== 'done' && <div class="actions">
         <button onClick={missed}>{t('Bahn verpasst')}</button>
-        {share ? <button class="on" onClick={async () => { await new Room(share).remove().catch(() => {}); active.value = { ...active.value, share: undefined }; say(t('Freigabe beendet')); }}><Icon name="share" />{t('Freigabe beenden')}</button> : <button onClick={startShare}><Icon name="share" />{t('Standort teilen')}</button>}
+        {share ? <button class="on" onClick={async () => { await new Room(share).remove().catch(() => {}); active.value = { ...active.value, share: undefined }; say(t('Freigabe beendet')); }}><Icon name="share" />{t('Freigabe beenden')}</button> : cloud && <button onClick={startShare}><Icon name="share" />{t('Standort teilen')}</button>}
         <button onClick={() => { if (confirm(t('Fahrt beenden?'))) void end(); }}><Icon name="x" />{t('Beenden')}</button>
       </div>}
       <Legs route={route} live />
