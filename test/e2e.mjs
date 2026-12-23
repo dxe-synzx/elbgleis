@@ -48,7 +48,10 @@ const tests = {
     assert.match(await page.locator('.search input').nth(1).inputValue(), /Neustadt/);
     await page.goBack();
     await page.getByRole('combobox').fill('Postplatz');
-    await page.getByRole('button', { name: /Beispiel/ }).count();
+    // Die Vorschläge liegen über der Tafel: erst abwarten, dann schließen.
+    await page.locator('#where-list button').first().waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('#where-list').waitFor({ state: 'detached' });
     await page.locator('.boardhead', { hasText: 'Postplatz' }).first().click();
     await page.locator('.departures > li').first().waitFor();
     assert.ok(await overflow(page) <= 0, 'Seite scrollt als Ganzes');
@@ -256,7 +259,7 @@ const tests = {
     const { page, errors } = await session();
     const calls = [];
     page.on('request', (r) => { if (r.url().includes('/api/')) calls.push(r.url()); });
-    await page.goto(`${base}web/`);
+    await page.goto(`${base}web/index.html`);
     await search(page, 'Wie komme ich zum Bahnhof Neustadt?');
     await page.locator('.card').first().click();
     await page.getByRole('button', { name: 'Fahrt begleiten' }).click();
@@ -267,7 +270,7 @@ const tests = {
     await page.getByRole('button', { name: 'Impressum und Datenschutz' }).click();
     await page.getByText('Testweg 1').waitFor();
     await shot(page, 'impressum');
-    await page.goto(`${base}web/?x#rechtliches`);
+    await page.goto(`${base}web/index.html?x#rechtliches`);
     await page.getByRole('heading', { name: 'Impressum', exact: true }).waitFor();
     assert.deepEqual(calls, []);
     return errors;
