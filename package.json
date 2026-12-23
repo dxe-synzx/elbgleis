@@ -7,7 +7,7 @@
   "description": "Unabhängige Mobilitäts-App für Dresden und Sachsen",
   "author": "Elbgleis",
   "license": "MIT",
-  "repository": "github:dxe-synzx/elbgleis",
+  "repository": "github:lxap-dev/elbgleis",
   "main": "desktop/main.cjs",
   "scripts": {
     "dev": "vite",

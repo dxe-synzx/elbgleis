@@ -44,12 +44,12 @@ One TypeScript codebase for web, Android, iPhone, iPad and desktop. No ads, no t
 
 ## Try it
 
-**Just want the app?** [Download the test version](https://github.com/dxe-synzx/elbgleis/releases/tag/v0.2.0) for Android or Windows.
+**Just want the app?** [Download the test version](https://github.com/lxap-dev/elbgleis/releases/tag/v0.2.0) for Android or Windows.
 
 **Want to run the code?** You need [Node.js 24](https://nodejs.org).
 
 ```sh
-git clone https://github.com/dxe-synzx/elbgleis.git
+git clone https://github.com/lxap-dev/elbgleis.git
 cd elbgleis
 npm ci
 npm run build
@@ -79,7 +79,7 @@ flowchart LR
   UI --> Web & Android & iOS & Desktop
 ```
 
-[Tell us which city you want](https://github.com/dxe-synzx/elbgleis/issues/new?template=city.yml), or read [CONTRIBUTING.md](CONTRIBUTING.md) and start.
+[Tell us which city you want](https://github.com/lxap-dev/elbgleis/issues/new?template=city.yml), or read [CONTRIBUTING.md](CONTRIBUTING.md) and start.
 
 ## Run your own server
 
@@ -97,7 +97,7 @@ Departures and trips come straight from the transit network. The small server in
 - macOS and Linux tested on real machines
 - A second city
 
-Bug found or idea? [Open an issue](https://github.com/dxe-synzx/elbgleis/issues/new/choose). If Elbgleis got you to your tram on time, a ⭐ helps others find it.
+Bug found or idea? [Open an issue](https://github.com/lxap-dev/elbgleis/issues/new/choose). If Elbgleis got you to your tram on time, a ⭐ helps others find it.
 
 ## Good to know
 

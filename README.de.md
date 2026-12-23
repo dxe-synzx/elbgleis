@@ -23,12 +23,12 @@ Eine App für Web, Android, iPhone, iPad und Computer. Ohne Werbung, ohne Tracki
 
 ## Ausprobieren
 
-**Nur die App?** [Testversion für Android oder Windows laden](https://github.com/dxe-synzx/elbgleis/releases/tag/v0.2.0).
+**Nur die App?** [Testversion für Android oder Windows laden](https://github.com/lxap-dev/elbgleis/releases/tag/v0.2.0).
 
 **Den Code starten?** Du brauchst [Node.js 24](https://nodejs.org).
 
 ```sh
-git clone https://github.com/dxe-synzx/elbgleis.git
+git clone https://github.com/lxap-dev/elbgleis.git
 cd elbgleis
 npm ci
 npm run build
@@ -39,7 +39,7 @@ Dann http://localhost:8787 öffnen. Plattformen, Server und Aufbau stehen in der
 
 ## Mitmachen
 
-Fehler gefunden oder eine Idee? [Schreib ein Issue](https://github.com/dxe-synzx/elbgleis/issues/new/choose), gern auf Deutsch. Wie du mitprogrammierst, steht in [CONTRIBUTING.md](CONTRIBUTING.md).
+Fehler gefunden oder eine Idee? [Schreib ein Issue](https://github.com/lxap-dev/elbgleis/issues/new/choose), gern auf Deutsch. Wie du mitprogrammierst, steht in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Gut zu wissen
 
