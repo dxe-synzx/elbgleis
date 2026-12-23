@@ -1,5 +1,5 @@
 name: Build
-on: { workflow_dispatch: {} } # nur von Hand; für iOS siehe codemagic.yaml
+on: { push: { branches: [main] }, pull_request: {}, workflow_dispatch: {} } # Apps nur von Hand; für iOS siehe codemagic.yaml
 permissions: { contents: read }
 env: { VITE_API: "${{ vars.VITE_API }}" } # öffentliche Adresse des eigenen Servers, z. B. https://elbgleis.example
 jobs:
@@ -13,6 +13,7 @@ jobs:
       - run: npm test
       - run: npm run build
   desktop:
+    if: github.event_name == 'workflow_dispatch'
     needs: test
     strategy: { matrix: { os: [windows-latest, macos-latest, ubuntu-latest] } }
     runs-on: "${{ matrix.os }}"
@@ -26,6 +27,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: "desktop-${{ matrix.os }}", path: "release/*.*" }
   android:
+    if: github.event_name == 'workflow_dispatch'
     needs: test
     runs-on: ubuntu-latest
     steps:
@@ -41,6 +43,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: android-debug, path: android/app/build/outputs/apk/debug/*.apk }
   ios:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     timeout-minutes: 40
     env: { MAESTRO_CLI_NO_ANALYTICS: "1", MAESTRO_DRIVER_STARTUP_TIMEOUT: "180000" }

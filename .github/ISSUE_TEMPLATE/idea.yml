@@ -1,0 +1,5 @@
+name: Idea
+description: A feature that would help you / Eine Funktion, die dir hilft
+labels: [enhancement]
+body:
+  - { type: textarea, id: idea, attributes: { label: "When would you need it? / In welcher Situation brauchst du das?" }, validations: { required: true } }

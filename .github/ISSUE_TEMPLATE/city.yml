@@ -1,0 +1,8 @@
+name: New city
+description: Bring Elbgleis to another transit network / Elbgleis für deine Stadt
+title: "City: "
+labels: [enhancement]
+body:
+  - { type: input, id: city, attributes: { label: "City or transit network / Stadt oder Verbund" }, validations: { required: true } }
+  - { type: textarea, id: api, attributes: { label: "Do you know an open data source? / Kennst du eine offene Datenquelle?", description: "Link to the API and its terms, if you have it." } }
+  - { type: checkboxes, id: help, attributes: { label: "Help / Mithilfe", options: [ { label: "I can test it there / Ich kann dort testen" }, { label: "I can help with the code / Ich kann mitprogrammieren" } ] } }

@@ -1,39 +1,107 @@
-# Elbgleis
+<p align="center">
+  <img src="docs/img/hero.webp" alt="Elbgleis: know when to leave, not just when it leaves. Open-source transit app for Dresden and Saxony." width="100%">
+</p>
 
-Unabhängige Mobilitäts-App für Dresden und Sachsen. „Elbgleis“ ist ein Arbeitstitel; vor einer Veröffentlichung Markenrecherche nötig.
+<p align="center">
+  <a href="https://github.com/dxe-synzx/elbgleis/actions/workflows/build.yml"><img src="https://github.com/dxe-synzx/elbgleis/actions/workflows/build.yml/badge.svg?branch=main" alt="Build status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-ffd21f?labelColor=14130c" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/ads-none-ffd21f?labelColor=14130c" alt="No ads">
+  <img src="https://img.shields.io/badge/account-not_needed-ffd21f?labelColor=14130c" alt="No account needed">
+</p>
 
-```
+<p align="center"><b>English</b> · <a href="README.de.md">Deutsch</a></p>
+
+Most transit apps tell you when the tram leaves. **Elbgleis tells you when *you* have to leave**, walking time and delays included. Then it stays with you until you get off.
+
+One TypeScript codebase for web, Android, iPhone, iPad and desktop. No ads, no tracking, no account.
+
+<table>
+  <tr>
+    <td width="25%"><img src="docs/img/home.webp" alt="Home screen: leave in 2 minutes to get home"></td>
+    <td width="25%"><img src="docs/img/stop.webp" alt="Live departures at Postplatz with delays and occupancy"></td>
+    <td width="25%"><img src="docs/img/trip.webp" alt="Trip search with a recommended connection"></td>
+    <td width="25%"><img src="docs/img/live.webp" alt="Live trip with map and countdown"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>When to leave</b></td>
+    <td align="center"><b>Live departures</b></td>
+    <td align="center"><b>Trips that suit you</b></td>
+    <td align="center"><b>Guided to the end</b></td>
+  </tr>
+</table>
+
+## What it does
+
+- **Understands sentences.** Type `Morgen um 8 zum Hauptbahnhof` ("tomorrow at 8 to the main station"). It is parsed on your device, no AI service involved. German only for now.
+- **Ranks trips your way.** Fast, reliable, few changes, step-free, or your own mix.
+- **Has a plan B.** Every change shows how likely you are to make it, and what comes next if you don't.
+- **"Which vehicle am I on?"** Finds your tram when you jumped on the first one that came.
+- **Fair meeting point.** Finds a stop that works for two people.
+- **Android lock screen.** Countdown and exit alarm, even while the phone is locked.
+- **Private sharing.** Live location, sync and family circle are end-to-end encrypted. The server never sees plain text.
+- **For everyone.** Large and simple mode, step-free routes, light and dark, 7 languages: German, English, Czech, Polish, Turkish, Ukrainian and Arabic (right to left).
+
+**It never makes things up.** If there is no live data, the app says so. Vehicle positions are calculated from reported times and labelled that way.
+
+## Try it
+
+You need [Node.js 24](https://nodejs.org).
+
+```sh
+git clone https://github.com/dxe-synzx/elbgleis.git
+cd elbgleis
 npm ci
-npm test            # Logik, Server, Übersetzungen
-npm run build       # Web-App nach dist/
-npm start           # http://localhost:8787 (App und Server)
-npm run e2e         # echte Abläufe in Edge gegen die echte Auskunft
-npm run dist        # Desktop-Installer für das aktuelle Betriebssystem
-npm run mobile      # Android/iOS abgleichen, danach Android Studio bzw. Xcode
-node test/android.mjs  # installierte Android-App auf Gerät oder Emulator (ADB=Pfad zu adb)
-npm run stops       # Haltestellenverzeichnis erneuern (nach jedem Fahrplanwechsel)
+npm run build
+npm start
 ```
 
-| Variable | Wirkung |
+Open http://localhost:8787 and you are looking at real departures.
+
+| Platform | Status | Build it |
+|---|---|---|
+| Web | works | `npm run build && npm start` |
+| Windows | works | `npm run dist` |
+| Android | tested in the emulator (Android 16) | `npm run mobile`, then `./gradlew assembleDebug` in `android/` (JDK 21, SDK 37) |
+| iPhone, iPad | runs on an iPhone 13 (iOS 27) | `npm run mobile`, then Xcode. Native Apple Maps included |
+| macOS, Linux | not tested yet, **testers wanted** | `npm run dist` |
+
+## Bring it to your city
+
+Everything specific to Dresden sits behind one interface: [`Provider`](src/provider.ts), six methods and a name. [`src/vvo.ts`](src/vvo.ts) is the first one. Write a second one for your transit network and the interface, ranking, live trips and maps work with it.
+
+```mermaid
+flowchart LR
+  VVO[VVO: Dresden and Saxony] --> P[Provider]
+  You[Your city] -.-> P
+  P --> Core[Ranking, live trip, sentence parser]
+  Core --> UI[Preact interface]
+  UI --> Web & Android & iOS & Desktop
+```
+
+[Tell us which city you want](https://github.com/dxe-synzx/elbgleis/issues/new?template=city.yml), or read [CONTRIBUTING.md](CONTRIBUTING.md) and start.
+
+## Run your own server
+
+Departures and trips come straight from the transit network. The small server in [`server/`](server/server.mjs) is only needed for sync, sharing and push. It must be behind HTTPS.
+
+| Variable | Effect |
 |---|---|
-| `VAPID_SUBJECT` | `mailto:`-Adresse des Betreibers; ohne sie ist Web-Push aus |
-| `DB_FILE`, `PORT` | Speicherort der SQLite-Datei, Port |
-| `VITE_API` (beim Build) | öffentliche Serveradresse, nötig für Android, iOS und Desktop |
+| `VAPID_SUBJECT` | `mailto:` address of the operator. Without it, web push is off |
+| `DB_FILE`, `PORT` | Location of the SQLite file, port |
+| `VITE_API` (at build time) | Public server address, needed for Android, iOS and desktop |
 
-Der Server muss hinter HTTPS stehen, sonst gibt es im Browser weder Standort noch Push.
+## What is next
 
-## Aufbau
+- iPhone Live Activities and Apple Watch
+- macOS and Linux tested on real machines
+- A second city
 
-- `src/provider.ts`: Schnittstelle eines Verkehrsverbunds. `src/vvo.ts` ist die erste Umsetzung, weitere Verbünde kommen daneben.
-- `src/applemap.tsx`, `ios/App/App/AppleMap.swift`: Apple Maps auf iPhone und iPad, überall sonst zeichnet MapLibre (`src/map.tsx`).
-- `android/.../LiveService.java`: Live-Anzeige auf dem Android-Sperrbildschirm. Inhalt aus `src/livetrip.tsx`.
-- `src/rank.ts`, `src/live.ts`, `src/assistant.ts`: Bewertung, Live-Fahrt, Sprachverständnis. Reine Funktionen, ohne Netz testbar.
-- `src/plan.ts`, `src/extras.ts`: Zwischenhalt, Rad, Treffpunkt, Wetter, Offline-Karte.
-- `src/cloud.ts`, `server/server.mjs`: Ende-zu-Ende-verschlüsselte Räume für Sync, Kreis und Freigabe; Push.
-- `desktop/`, `android/`, `ios/`: Hüllen um dieselbe Web-App.
+Bug found or idea? [Open an issue](https://github.com/dxe-synzx/elbgleis/issues/new/choose). If Elbgleis got you to your tram on time, a ⭐ helps others find it.
 
-Unter Windows darf der Projektpfad nicht sehr lang sein, sonst bricht der Installer-Bau (NSIS) ab.
+## Good to know
 
-Android bauen: JDK 21 und Android-SDK 37 nötig, `JAVA_HOME` und `ANDROID_HOME` setzen, dann `npm run mobile` und in `android/` `gradlew assembleDebug`. Für den Play Store braucht es einen eigenen Signaturschlüssel.
+Elbgleis is an **unofficial** hobby project and not connected to VVO or DVB. The name is a working title.
 
-Weiteres: [Analyse, Datenquellen und Plan](docs/analyse.md)
+The code is under the [MIT license](LICENSE). **The data is not**; each source has its own terms, so check them before you publish or sell something built on this:
+
+[VVO](https://www.vvo-online.de) (timetable, stops, live data; no published terms for the API found) · [OpenStreetMap](https://www.openstreetmap.org/copyright), [OpenMapTiles](https://openmaptiles.org) and [OpenFreeMap](https://openfreemap.org) (map) · [nextbike](https://www.nextbike.de) (bikes, CC0) · [Valhalla by FOSSGIS](https://valhalla.openstreetmap.de) (bike routes, fair use) · [Open-Meteo](https://open-meteo.com) (weather, CC BY 4.0, non-commercial)

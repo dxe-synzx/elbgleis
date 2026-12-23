@@ -2,25 +2,6 @@
 
 Stand 22.12.2026. „Geprüft“ heißt: an diesem Tag selbst abgerufen.
 
-## Abgleich mit der Referenz-App
-
-Grundlage ist die Funktionsseite von takt. Die takt-Web-App selbst wurde nicht bedient, weil sie eine Einwilligung verlangt.
-
-| takt | Elbgleis |
-|---|---|
-| Abfahrten, Verspätung, Steig, Auslastung, Favoriten | ja |
-| Verbindungssuche, Früher/Später, Preis, Tarifzone, Zwischenhalt mit Aufenthalt | ja |
-| Live-Fahrt mit Karte, Umstiegs- und Ausstiegsalarm, „Bahn verpasst“ | ja |
-| Störungen, Push für gemerkte Linien | ja, Push braucht einen öffentlichen Server |
-| Kreis: „Bin da“ (bei takt angekündigt) | ja, ohne Kinderkonten und SOS |
-| Einfach & Groß, 7 Sprachen, RTL, Farbpalette, Gehtempo | ja |
-| Konto per E-Mail-Code | ersetzt durch geheimen Code ohne personenbezogene Daten |
-| Erfahrung aus wochenlanger Messung | nur eigene Beobachtungen auf dem Gerät |
-| Zweiter Abgleich mit Daten der Deutschen Bahn | **fehlt**, braucht einen DB-API-Schlüssel |
-| Automatische Übersetzung der Meldungen | **fehlt**, braucht einen Übersetzungsdienst |
-| Android-Live-Anzeige auf dem Sperrbildschirm | ja, im Emulator geprüft (Android 16) |
-| Live Activities, Dynamic Island, Apple Watch | **fehlt**, braucht nativen Code und Tests auf Mac und Geräten |
-
 ## Datenquellen
 
 | Quelle | Inhalt | Zugang | Nutzung |
