@@ -23,6 +23,10 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // Für Pakete zum Weitergeben: Sonst käme jeder mit USB-Zugriff an die gespeicherten Daten der App.
+            debuggable !project.hasProperty('weitergabe')
+        }
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'

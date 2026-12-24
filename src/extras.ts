@@ -28,7 +28,7 @@ export async function bikeStations(): Promise<BikeStation[]> {
   const base = 'https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_dx/de/';
   const [info, status] = await Promise.all([json(`${base}station_information.json`), json(`${base}station_status.json`)]);
   const count = new Map(status.data.stations.map((s: any) => [s.station_id, s.is_renting ? s.num_bikes_available : 0]));
-  return info.data.stations.map((s: any) => ({ name: s.name, pos: [s.lon, s.lat], bikes: count.get(s.station_id) ?? 0, url: s.rental_uris?.web }));
+  return info.data.stations.map((s: any) => ({ name: s.name, pos: [s.lon, s.lat], bikes: count.get(s.station_id) ?? 0, url: /^https:\/\//.test(s.rental_uris?.web) ? s.rental_uris.web : undefined }));
 }
 
 export interface BikeRoute { path: LngLat[]; minutes: number; km: number; elevation: number[]; climb: number; steepest: number }

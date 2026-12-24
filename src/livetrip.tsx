@@ -1,7 +1,7 @@
 import { effect, signal } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
-import { cloud, newSecret, Room, shareRoom, site } from './cloud';
-import type { LngLat } from './geo';
+import { cloud, followRoom, newSecret, shareLink, shareRoom, site } from './cloud';
+import { isLngLat, type LngLat } from './geo';
 import { t } from './i18n';
 import { alarms, liveState, retime, segments, updateLeg, vehiclePosition } from './live';
 import { css, scene, type MapPoint } from './map';
@@ -9,13 +9,13 @@ import { allow, android, askExact, banner, exactAllowed, resetAlarms, schedule }
 import { context, query } from './plan';
 import type { Leg, Place, Route, Trip } from './provider';
 import { isCancelled, isRide, legEnd, legStart, rank, rideKm } from './rank';
-import { active, activeWeights, circle, go, now, position, rides, say, settings } from './state';
-import { Empty, here, Icon, Line, Loading, mins, Problem, provider, time, Title, usePoll } from './ui';
+import { active, activeWeights, circle, endShare, forget, go, now, position, rides, say, settings } from './state';
+import { Empty, here, Icon, Line, Loading, mins, Problem, isTime, provider, time, Title, usePoll } from './ui';
 import { Legs, Ribbon, showRoute } from './trips';
 
 const trips = signal<Record<number, Trip>>({}), checked = signal(0);
 export interface Shared { name: string; to: string; eta: number; pos?: LngLat; state: string }
-export const follow = (secret: string) => `${site()}#folge=${secret}`;
+export const follow = (link: string) => `${site()}#folge=${link}`;
 
 const alarmText = (kind: 'leave' | 'change' | 'exit', leg: Leg, next?: Leg): [string, string] => {
   const last = leg.stops.at(-1)!.name;
@@ -61,17 +61,22 @@ if (android) effect(() => {
   });
 });
 
+/** Danach endet eine geteilte Fahrt von selbst, auch wenn niemand „Fahrt abschließen“ tippt. */
+const GRACE = 10 * 60000;
 export async function publish() {
   const { route, share, to } = active.value;
-  if (!route) return;
+  if (!route || !share) return;
+  if (Date.now() > route.end + GRACE) return endShare();
   const s = liveState(route, Date.now());
   const info: Shared = { name: circle.value.name || t('Jemand'), to: to?.name ?? '', eta: route.end, pos: position.value, state: s.phase };
-  if (share) await (await shareRoom<Shared>(share)).put('position', info, 2 * 3600000).catch(() => {});
+  await (await shareRoom<Shared>(share)).put('position', info, 2 * 3600000);
+  // Während des Sendens beendet: Dann kam die Meldung vielleicht erst nach dem Löschen an.
+  if (active.value.share !== share) await forget({ own: share });
 }
 
 async function finish() {
-  const { route, from, to, saved, share } = active.value;
-  if (share) await (await shareRoom(share)).remove().catch(() => say(t('Freigabe endet spätestens in 2 Stunden von selbst.')));
+  const { route, from, to, saved } = active.value;
+  await endShare();
   await resetAlarms();
   if (route && settings.value.history && Date.now() >= route.end - 120000) {
     const last = route.legs.filter(isRide).at(-1);
@@ -111,12 +116,12 @@ export function Live() {
   const missed = async () => { const p = await here().catch(() => undefined); const l = route.legs.filter(isRide).find((x) => legEnd(x) > now.value) ?? route.legs.findLast(isRide)!; setAlt(p ?? { id: l.stops[0].id, name: l.stops[0].name, city: '', kind: 'stop', pos: l.stops[0].pos }); };
   const replace = async (r: Route) => { await resetAlarms(); active.value = { ...active.value, route: r }; trips.value = {}; setAlt(undefined); void refreshLive(); };
   const startShare = async () => {
-    if (!confirm(t('Dein Live-Standort wird verschlüsselt geteilt, bis du die Fahrt oder die Freigabe beendest, höchstens 2 Stunden nach der letzten Meldung. Jeder mit dem Link kann ihn sehen. Teilen?'))) return;
+    if (!confirm(t('Dein Live-Standort wird verschlüsselt geteilt, bis du die Fahrt oder die Freigabe beendest, längstens bis 10 Minuten nach der Ankunft. Jeder mit dem Link kann ihn sehen. Teilen?'))) return;
     const own = newSecret(), room = await shareRoom(own);
     active.value = { ...active.value, share: own };
     await here().catch(() => {});
-    try { await room.list(); await publish(); } catch { active.value = { ...active.value, share: undefined }; say(t('Der Server für Freigaben ist nicht erreichbar.')); return; }
-    const url = follow(room.secret);
+    try { await room.list(); await publish(); } catch { active.value = { ...active.value, share: undefined }; void forget({ own }); say(t('Der Server für Freigaben ist nicht erreichbar.')); return; }
+    const url = follow(shareLink(room));
     if (navigator.share) await navigator.share({ title: t('Meine Fahrt'), url }).catch(() => {}); else { await navigator.clipboard.writeText(url); say(t('Link kopiert')); }
   };
   const end = async () => { await finish(); go({ tab: 'home' }, true); };
@@ -138,7 +143,7 @@ export function Live() {
       {alt && <section><h2>{t('Weiter ab {x}', { x: alt.name })}</h2><Alternatives from={alt} to={to} onPick={replace} /></section>}
       {s.phase !== 'done' && <div class="actions">
         <button onClick={missed}>{t('Bahn verpasst')}</button>
-        {share ? <button class="on" onClick={async () => { await (await shareRoom(share)).remove().catch(() => {}); active.value = { ...active.value, share: undefined }; say(t('Freigabe beendet')); }}><Icon name="share" />{t('Freigabe beenden')}</button> : cloud && <button onClick={startShare}><Icon name="share" />{t('Standort teilen')}</button>}
+        {share ? <button class="on" onClick={endShare}><Icon name="share" />{t('Freigabe beenden')}</button> : cloud && <button onClick={startShare}><Icon name="share" />{t('Standort teilen')}</button>}
         <button onClick={() => { if (confirm(t('Fahrt beenden?'))) void end(); }}><Icon name="x" />{t('Beenden')}</button>
       </div>}
       <Legs route={route} live />
@@ -147,9 +152,13 @@ export function Live() {
   );
 }
 
+const text = (x: unknown, most: number) => (typeof x === 'string' ? x.slice(0, most) : '');
+/** Der Inhalt kommt von einem fremden Gerät: Kaputte Werte brächten sonst die Ansicht zum Absturz. */
+export const readShared = (v: any): Shared | null => (isTime(v?.eta) ? { name: text(v.name, 40), to: text(v.to, 120), eta: v.eta, pos: isLngLat(v.pos) ? v.pos : undefined, state: text(v.state, 20) } : null);
+
 export function Follow({ secret }: { secret: string }) {
   const [info, setInfo] = useState<Shared | null>(), [error, setError] = useState<unknown>(), [at, setAt] = useState(0);
-  usePoll(() => { new Room<Shared>(secret).list().then((l) => { setInfo(l[0]?.value ?? null); setAt(l[0]?.updated ?? 0); setError(undefined); }).catch(setError); }, 15, [secret]);
+  usePoll(() => { followRoom(secret).list().then((l) => { setInfo(readShared(l[0]?.value)); setAt(l[0]?.updated ?? 0); setError(undefined); }).catch(setError); }, 15, [secret]);
   useEffect(() => { if (info?.pos) scene.value = { fit: secret, lines: [], points: [{ pos: info.pos, label: info.name, kind: 'person' }] }; }, [info]);
   return <><Title>{t('Geteilte Fahrt')}</Title>{!!error && <Problem error={error} />}{info === undefined && !error && <Loading />}{info === null && <Empty>{t('Diese Freigabe ist beendet.')}</Empty>}
     {info && <section class="now"><p>{t('{x} ist unterwegs nach', { x: info.name })}</p><strong>{info.to}</strong><p>{t('Ankunft {x}', { x: time(info.eta) })} · {t('Stand {x}', { x: time(at) })}</p></section>}</>;

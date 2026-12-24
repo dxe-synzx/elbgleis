@@ -5,7 +5,7 @@ import type { LngLat } from './geo';
 import type { Departure, Mode, Place, Route, TripQuery } from './provider';
 import { PRESETS, type Weights } from './rank';
 import { t } from './i18n';
-import { newId, newSecret, request, Room, shareRoom } from './cloud';
+import { newId, newSecret, ownId, request, Room, shareRoom } from './cloud';
 
 const all: Record<string, Signal<any>> = {};
 /** Signal, das im Browser gespeichert wird. Alle so angelegten Daten landen in Export und Löschung. */
@@ -82,7 +82,10 @@ export const nearStops = stored<Place[]>('near', []);
 export interface Reminder { key: string; kind: 'leave'; at: number; title: string; body: string; before: number }
 /** Erinnerungen an einzelne Abfahrten. `before` ist der Abstand zur Abfahrt, damit sie bei Verspätung mitwandern. */
 export const reminders = stored<Reminder[]>('reminders', []);
-export const circle = stored<{ secret?: string; me: string; name: string; eta: boolean }>('circle', { me: newId(), name: '', eta: false });
+export const circle = stored<{ secret?: string; own: string; name: string; eta: boolean }>('circle', { own: newSecret(), name: '', eta: false });
+/** Eigene Einträge auf dem Server, die noch gelöscht werden müssen. Ohne `secret` ist es eine geteilte Fahrt, sonst der Eintrag in diesem Kreis. */
+interface Stale { own: string; secret?: string; at: number }
+export const stale = stored<Stale[]>('stale', []);
 export const sync = stored<{ secret?: string }>('sync', {});
 export const pushOn = stored<{ id: string; on: boolean }>('push', { id: newId(), on: false });
 
@@ -122,13 +125,43 @@ export function go(v: View, replace = false) {
 }
 if (typeof window !== 'undefined') window.addEventListener('popstate', (e) => { view.value = e.state?.tab ? e.state : { tab: 'home' }; });
 
-export const exportData = () => JSON.stringify(Object.fromEntries(Object.entries(all).map(([k, s]) => [k, s.value])), null, 2);
+/** Ohne Zugangsschlüssel: Wer die Datei bekommt, soll damit nicht in Kreis, Abgleich oder Freigabe kommen. */
+export const exportData = () => JSON.stringify(Object.fromEntries(Object.entries(all).filter(([k]) => k !== 'push' && k !== 'stale').map(([k, s]) => [k, s.value])), (k, v) => (['secret', 'own', 'share', 'me'].includes(k) ? undefined : v), 2);
+
+const drop = async ({ own, secret }: Omit<Stale, 'at'>) => (secret ? new Room(secret, request, own).remove(await ownId(own)) : (await shareRoom(own)).remove());
+/** Holt Löschungen nach, die ohne Verbindung nicht geklappt haben. Nach 7 Tagen ist alles von selbst verfallen. */
+export async function dropStale() {
+  for (const s of stale.value) {
+    if (Date.now() - s.at < 7 * 86400000) try { await drop(s); } catch { continue; }
+    stale.value = stale.value.filter((x) => x !== s);
+  }
+}
+/** Löscht einen eigenen Eintrag vom Server, notfalls später. Meldet, ob es schon geklappt hat. */
+export async function forget(entry: Omit<Stale, 'at'>) {
+  const item = { ...entry, at: Date.now() };
+  stale.value = [...stale.value, item];
+  await dropStale();
+  return !stale.value.includes(item);
+}
+export async function endShare() {
+  const { share } = active.value;
+  if (!share) return;
+  active.value = { ...active.value, share: undefined };
+  say(await forget({ own: share }) ? t('Freigabe beendet') : t('Freigabe endet spätestens in 2 Stunden von selbst.'));
+}
+/** Wechselt oder verlässt den Kreis. Der eigene Schlüssel ist je Kreis neu, die automatische Ankunftszeit beginnt immer ausgeschaltet. */
+export async function setCircle(secret?: string) {
+  const { secret: old, own } = circle.value;
+  circle.value = { ...circle.value, secret, own: newSecret(), eta: false };
+  return !old || forget({ secret: old, own });
+}
 
 export async function wipe() {
-  const { share } = active.value, remote = await Promise.allSettled([
+  const { share } = active.value, { secret, own } = circle.value, remote = await Promise.allSettled([
     sync.value.secret && new Room(sync.value.secret).remove(),
-    circle.value.secret && new Room(circle.value.secret).remove(circle.value.me),
-    share && shareRoom(share).then((r) => r.remove()),
+    secret && drop({ own, secret }),
+    share && drop({ own: share }),
+    ...stale.value.map(drop),
     pushOn.value.on && request(`push/${pushOn.value.id}`, { method: 'DELETE' }),
   ]);
   // Auch ohne Server: Ohne Abo kommt auf diesem Gerät nichts mehr an.
@@ -148,3 +181,5 @@ export async function syncNow() {
   else if (!remote || remote.updated < favs.value.updated) await room.put('favourites', favs.value, 365 * 86400000);
 }
 export const startSync = async (secret = newSecret()) => { sync.value = { secret }; await syncNow(); };
+/** Neuer Code für alle eigenen Geräte. Wer nur den alten kennt, sieht neue Änderungen nicht mehr. */
+export const renewSync = async () => { await new Room(sync.value.secret!).remove(); await startSync(); };

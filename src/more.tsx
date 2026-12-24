@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'preact/hooks';
-import { cloud, isSecret, newSecret, Room, site, type Entry } from './cloud';
+import { cloud, isSecret, newSecret, ownId, request, Room, site, type Entry } from './cloud';
 import { appleMap, ios } from './applemap';
 import { saveArea, tilesFor } from './extras';
 import { LANGS, lang, t } from './i18n';
+import { isLngLat } from './geo';
 import { bounds, scene } from './map';
 import { setPush } from './notify';
 import type { Disruption } from './provider';
 import { PRESETS, type Weights } from './rank';
-import { boards, circle, experience, exportData, favs, go, nearStops, now, position, pushOn, rides, say, set, setFavs, settings, startSync, sync, syncNow, toggleLine, usage, wipe, type Favourites } from './state';
+import { boards, circle, experience, exportData, favs, forget, go, nearStops, now, position, pushOn, renewSync, rides, say, set, setCircle, setFavs, settings, startSync, sync, syncNow, toggleLine, usage, wipe, type Favourites } from './state';
 import { download } from './plan';
-import { day, Empty, here, Icon, Line, Loading, mins, money, PlaceInput, Problem, provider, time, Title, usePoll } from './ui';
+import { day, Empty, here, Icon, isTime, Line, Loading, mins, money, PlaceInput, Problem, provider, time, Title, usePoll } from './ui';
 import { Speed } from './trips';
 
 export function Alerts() {
@@ -51,23 +52,39 @@ function Dashboard() {
 export interface Member { name: string; text: string; at: number; pos?: [number, number]; eta?: number; favs?: Favourites['stops'] }
 const WEEK = 7 * 86400000;
 export async function tellCircle(patch: Partial<Member>) {
-  const { secret, me, name } = circle.value;
-  if (secret) await new Room<Member>(secret).put(me, { name: name || t('Jemand'), text: '', at: Date.now(), ...patch }, WEEK);
+  const { secret, own, name } = circle.value;
+  if (!secret) return;
+  await new Room<Member>(secret, request, own).put(await ownId(own), { name: name || t('Jemand'), text: '', at: Date.now(), ...patch }, WEEK);
+  // Während des Sendens verlassen: Dann kam der Eintrag vielleicht erst nach dem Löschen an.
+  if (circle.value.own !== own) await forget({ secret, own });
+}
+const text = (x: unknown, most: number) => (typeof x === 'string' ? x.slice(0, most) : '');
+/** Der Inhalt kommt von fremden Geräten: Kaputte Werte brächten sonst die Ansicht zum Absturz. */
+export function readMember(v: any): Member | undefined {
+  if (!isTime(v?.at)) return;
+  const favs = (Array.isArray(v.favs) ? v.favs.slice(0, 100) : []).flatMap((s: any) => (text(s?.id, 80) && text(s.name, 1) && isLngLat(s.pos) ? [{ id: text(s.id, 80), name: text(s.name, 120), city: text(s.city, 80), kind: 'stop' as const, pos: s.pos }] : []));
+  return { name: text(v.name, 40), text: text(v.text, 80), at: v.at, pos: isLngLat(v.pos) ? v.pos : undefined, eta: isTime(v.eta) ? v.eta : undefined, favs: favs.length ? favs : undefined };
 }
 function Circle() {
-  const [list, setList] = useState<Entry<Member>[]>([]), [error, setError] = useState<unknown>(), { secret, name, eta } = circle.value;
-  const load = () => { if (secret) new Room<Member>(secret).list().then((l) => { setList(l); setError(undefined); }).catch(setError); };
+  const [list, setList] = useState<Entry<Member>[]>([]), [error, setError] = useState<unknown>(), [me, setMe] = useState(''), { secret, own, name, eta } = circle.value;
+  useEffect(() => { void ownId(own).then(setMe); }, [own]);
+  const load = () => { if (secret) new Room<Member>(secret).list().then((l) => { setList(l.flatMap((e) => { const value = readMember(e.value); return value ? [{ ...e, value }] : []; })); setError(undefined); }).catch(setError); };
   usePoll(load, 30, [secret]);
   const tell = async (patch: Partial<Member>) => { try { await tellCircle(patch); load(); say(t('An deinen Kreis gesendet')); } catch (e) { setError(e); } };
   const link = `${site()}#kreis=${secret}`;
   return <section><h2>{t('Familie und Freunde')}</h2>
     <label>{t('Dein Name')}<input value={name} maxLength={40} onChange={(e) => { circle.value = { ...circle.value, name: e.currentTarget.value.trim() }; }} /></label>
-    {!secret ? <><p>{t('Ein Kreis teilt nur, was du antippst. Alles ist Ende-zu-Ende-verschlüsselt und verschwindet nach 7 Tagen.')}</p><button onClick={() => { circle.value = { ...circle.value, secret: newSecret() }; }}><Icon name="users" />{t('Kreis gründen')}</button></>
+    {!secret ? <><p>{t('Ein Kreis teilt nur, was du antippst. Alles ist Ende-zu-Ende-verschlüsselt und verschwindet nach 7 Tagen.')}</p><button onClick={() => void setCircle(newSecret())}><Icon name="users" />{t('Kreis gründen')}</button></>
       : <>{!!error && <Problem error={error} retry={load} />}
-        <ul class="plain">{list.map(({ member, value: m }) => <li><b>{m.name}</b><span>{m.eta && m.eta > now.value ? t('Ankunft {x}', { x: time(m.eta) }) : m.text || t('dabei')} · {time(m.at)}</span>{m.pos && <button onClick={() => { scene.value = { fit: member + m.at, lines: [], points: [{ pos: m.pos!, label: m.name, kind: 'person' }] }; go({ tab: 'map' }); }}>{t('Karte')}</button>}{m.favs && member !== circle.value.me && <button onClick={() => { setFavs({ stops: [...new Map([...favs.value.stops, ...m.favs!].map((s) => [s.id, s])).values()] }); say(t('Haltestellen übernommen')); }}>{t('{x} Haltestellen übernehmen', { x: m.favs.length })}</button>}</li>)}</ul>
+        <ul class="plain">{list.map(({ member, value: m }) => <li><b>{m.name}</b><span>{m.eta && m.eta > now.value ? t('Ankunft {x}', { x: time(m.eta) }) : m.text || t('dabei')} · {time(m.at)}</span>{m.pos && <button onClick={() => { scene.value = { fit: member + m.at, lines: [], points: [{ pos: m.pos!, label: m.name, kind: 'person' }] }; go({ tab: 'map' }); }}>{t('Karte')}</button>}{m.favs && member !== me && <button onClick={() => { setFavs({ stops: [...favs.value.stops, ...m.favs!.filter((s) => !favs.value.stops.some((x) => x.id === s.id))] }); say(t('Haltestellen übernommen')); }}>{t('{x} Haltestellen übernehmen', { x: m.favs.length })}</button>}</li>)}</ul>
         <div class="actions"><button class="primary" onClick={() => tell({ text: t('Bin da') })}>{t('Bin da')}</button><button onClick={async () => { await here().catch(() => {}); if (position.value) await tell({ text: t('Mein Standort'), pos: position.value }); else say(t('Standort nicht verfügbar')); }}>{t('Standort einmal senden')}</button><button onClick={() => tell({ text: t('Teilt Haltestellen'), favs: favs.value.stops })}>{t('Haltestellen teilen')}</button></div>
         <label class="check"><input type="checkbox" checked={eta} onChange={(e) => { circle.value = { ...circle.value, eta: e.currentTarget.checked }; }} />{t('Ankunftszeit während begleiteter Fahrten mitteilen')}</label>
-        <div class="actions"><button onClick={async () => { await navigator.clipboard.writeText(link); say(t('Einladungslink kopiert')); }}><Icon name="share" />{t('Einladen')}</button><button onClick={async () => { if (!confirm(t('Kreis verlassen?'))) return; await new Room(secret).remove(circle.value.me).catch(() => {}); circle.value = { ...circle.value, secret: undefined }; setList([]); }}>{t('Verlassen')}</button></div>
+        <div class="actions"><button onClick={async () => { await navigator.clipboard.writeText(link); say(t('Einladungslink kopiert')); }}><Icon name="share" />{t('Einladen')}</button><button onClick={async () => { if (!confirm(t('Kreis verlassen?'))) return; setList([]); if (!(await setCircle())) say(t('Dein Eintrag wird gelöscht, sobald der Server erreichbar ist.')); }}>{t('Verlassen')}</button><button onClick={async () => {
+          if (!confirm(t('Neuen Einladungslink erzeugen? Alle müssen ihn neu öffnen. Wer ihn nicht bekommt, sieht deine neuen Einträge nicht mehr.'))) return;
+          setList([]); void setCircle(newSecret()); await tellCircle({}).catch(() => {});
+          await navigator.clipboard.writeText(`${site()}#kreis=${circle.value.secret}`).then(() => say(t('Einladungslink kopiert'))).catch(() => {});
+        }}>{t('Link erneuern')}</button></div>
+        <small>{t('Jeder mit dem Einladungslink kann mitlesen, auch wenn er hier nicht steht.')}</small>
         <small>{t('Kein Notruf. Im Notfall gilt die 112.')}</small></>}
   </section>;
 }
@@ -99,7 +116,7 @@ export function Me() {
     <section><h2>{t('Offline-Karte')}</h2><p>{t('Speichert den gerade sichtbaren Kartenausschnitt. Abfahrten zeigen offline den letzten geladenen Stand.')}</p>{appleMap() && <p class="notice warn">{t('Offline-Karten gibt es nur mit einem anderen Kartenstil als Apple Maps.')}</p>}
       <div class="actions"><button onClick={() => go({ tab: 'map' })}><Icon name="map" />{t('Ausschnitt wählen')}</button><button disabled={!!progress || appleMap()} onClick={() => void attempt(async () => { const b = bounds(), n = tilesFor(b).length; if (n <= 3000 && !confirm(t('{x} Kacheln laden?', { x: n }))) return; try { await saveArea(b, (d, all) => setProgress(`${d} / ${all}`)); say(t('Gebiet ist offline verfügbar')); } finally { setProgress(''); } })}>{progress || t('Ausschnitt speichern')}</button><button onClick={async () => { await caches.delete('eg-area'); say(t('Offline-Karten gelöscht')); }}>{t('Löschen')}</button></div></section>
     {cloud && <section><h2>{t('Geräte abgleichen')}</h2><p>{t('Ohne E-Mail und Passwort: Ein geheimer Code verbindet deine Geräte. Der Server sieht nur verschlüsselte Daten.')}</p>
-      {sync.value.secret ? <><p><code dir="ltr">{sync.value.secret}</code></p><div class="actions"><button onClick={async () => { await navigator.clipboard.writeText(sync.value.secret!); say(t('Kopiert')); }}>{t('Code kopieren')}</button><button onClick={() => attempt(syncNow, t('Abgeglichen'))}>{t('Jetzt abgleichen')}</button><button onClick={() => { sync.value = { secret: undefined }; }}>{t('Trennen')}</button></div></>
+      {sync.value.secret ? <><p><code dir="ltr">{sync.value.secret}</code></p><div class="actions"><button onClick={async () => { await navigator.clipboard.writeText(sync.value.secret!); say(t('Kopiert')); }}>{t('Code kopieren')}</button><button onClick={() => attempt(syncNow, t('Abgeglichen'))}>{t('Jetzt abgleichen')}</button><button onClick={() => { sync.value = { secret: undefined }; }}>{t('Trennen')}</button><button onClick={() => { if (confirm(t('Neuen Code erzeugen? Deine anderen Geräte gleichen erst wieder ab, wenn du ihn dort eingibst.'))) void attempt(renewSync, t('Abgeglichen')); }}>{t('Neuen Code erzeugen')}</button></div><small>{t('Trennen gilt nur für dieses Gerät. Ist ein anderes verloren, erzeuge einen neuen Code.')}</small></>
         : <><button onClick={() => attempt(() => startSync().catch((e) => { sync.value = { secret: undefined }; throw e; }), t('Abgeglichen'))}>{t('Neuen Code erzeugen')}</button><form class="followup" onSubmit={(e) => { e.preventDefault(); if (!isSecret(code.trim())) { say(t('Der Code hat 24 Zeichen.')); return; } void attempt(() => startSync(code.trim()), t('Abgeglichen')); }}><label class="sr" for="code">{t('Code eines anderen Geräts')}</label><input id="code" value={code} onInput={(e) => setCode(e.currentTarget.value)} placeholder={t('Code eines anderen Geräts')} /><button>{t('Verbinden')}</button></form></>}</section>}
     <section><h2>{t('Deine Daten')}</h2><Check k="history">{t('Reisehistorie auf diesem Gerät führen')}</Check><Check k="experience">{t('Pünktlichkeit auf diesem Gerät beobachten')}</Check>
       <div class="actions"><button onClick={() => download('elbgleis-daten.json', 'application/json', exportData())}>{t('Daten exportieren')}</button><button class="danger" onClick={() => { if (confirm(cloud ? t('Alle Daten auf diesem Gerät und auf dem Server endgültig löschen?') : t('Alle Daten auf diesem Gerät endgültig löschen?'))) void attempt(wipe); }}>{t('Alles löschen')}</button></div></section>

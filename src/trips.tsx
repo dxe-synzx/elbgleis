@@ -7,7 +7,7 @@ import { scene } from './map';
 import { calendar, download, meetingPoints, plan, type Plan } from './plan';
 import type { Leg, Place, Route } from './provider';
 import { cost, isCancelled, isRide, legEnd, legStart, PRESETS, rank, reliability, transfers, walkMinutes } from './rank';
-import { active, activeWeights, experience, favs, go, now, pinned, position, remember, say, set, setFavs, settings, usualDelay, type View } from './state';
+import { active, endShare, activeWeights, experience, favs, go, now, pinned, position, remember, say, set, setFavs, settings, usualDelay, type View } from './state';
 import { Crowd, day, Delay, Empty, Icon, Line, Loading, mins, MODE, money, PlaceInput, Problem, time, Title } from './ui';
 
 const local = (ms: number) => { const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
@@ -206,7 +206,7 @@ export function RouteView({ v }: { v: Extract<View, { tab: 'route' }> }) {
       <Title>{to.name}</Title>
       <p class="lead"><strong><bdi>{time(r.start)}</bdi> – <bdi>{time(r.end)}</bdi></strong> {day(r.start)} · {mins((r.end - r.start) / 60000)}</p>
       <Ribbon route={r} />
-      <button class="primary wide" onClick={() => { active.value = { route: r, from, to, saved: v.saved ?? 0 }; go({ tab: 'live' }); }}><Icon name="route" />{t('Fahrt begleiten')}</button>
+      <button class="primary wide" onClick={() => { void endShare(); active.value = { route: r, from, to, saved: v.saved ?? 0 }; go({ tab: 'live' }); }}><Icon name="route" />{t('Fahrt begleiten')}</button>
       <div class="actions">
         <button aria-pressed={pinnedNow} onClick={() => { pinned.value = pinnedNow ? pinned.value.filter((p) => p.route.id !== r.id) : [...pinned.value, { route: r, from, to }].slice(-10); }}><Icon name="star" />{pinnedNow ? t('Gemerkt') : t('Offline merken')}</button>
         <button onClick={share}><Icon name="share" />{t('Teilen')}</button>

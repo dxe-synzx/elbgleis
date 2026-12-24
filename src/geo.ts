@@ -1,4 +1,6 @@
 export type LngLat = [number, number];
+/** Prüft Koordinaten, die von anderen Geräten kommen. */
+export const isLngLat = (p: unknown): p is LngLat => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) && Math.abs(p[0]) <= 180 && Math.abs(p[1]) <= 90;
 const rad = Math.PI / 180;
 
 /** Gauß-Krüger Zone 4 (Bessel/DHDN), das Koordinatensystem des VVO, nach WGS84. */

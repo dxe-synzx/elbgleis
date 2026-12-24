@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 // @ts-expect-error reines JS-Modul
@@ -7,7 +8,7 @@ import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { newId, newSecret, Room, shareRoom } from '../src/cloud';
+import { followRoom, newId, newSecret, ownId, Room, shareLink, shareRoom } from '../src/cloud';
 
 let base = '', time = 1e12, changes: any[] = [{ id: 'alt', title: 'Alt', text: '', lines: ['7'] }];
 const sendNotification = vi.fn(async (_sub: any, _payload: string) => {});
@@ -82,17 +83,68 @@ it('übersteht eine kaputte Adresse', async () => {
 });
 
 it('lässt mit dem Link einer geteilten Fahrt nur lesen', async () => {
-  const mine = await shareRoom<string>(newSecret(), call), link = new Room<string>(mine.secret, call);
+  const mine = await shareRoom<string>(newSecret(), call), link = followRoom<string>(shareLink(mine), call), fake = new Room<string>(link.secret, call, newSecret(), link.room);
   await mine.put('position', 'echt', 60000);
   await expect(link.put('position', 'falsch', 60000)).rejects.toThrow('403');
   await expect(link.put('zweite-position', 'falsch', 60000)).rejects.toThrow('403');
   await expect(link.remove()).rejects.toThrow('403');
   await expect(link.remove('position')).rejects.toThrow('403');
-  await expect((await shareRoom(mine.secret, call)).list()).resolves.toEqual([]);
   expect((await link.list()).map((e) => e.value)).toEqual(['echt']);
   await mine.put('position', 'weiter', 60000);
   await mine.remove();
   expect(await link.list()).toEqual([]);
+  // Auch nach dem Ende darf niemand mit dem Link den Raum neu anlegen.
+  await expect(link.put('position', 'falsch', 60000)).rejects.toThrow('403');
+  await expect(fake.put('position', 'falsch', 60000)).rejects.toThrow('403');
+  await mine.put('position', 'zurück', 60000);
+  expect((await link.list()).map((e) => e.value)).toEqual(['zurück']);
+});
+
+it('schützt Kreis-Einträge vor anderen Mitgliedern', async () => {
+  const secret = newSecret(), [ada, bob] = [newSecret(), newSecret()], id = await ownId(ada);
+  const a = new Room<string>(secret, call, ada), b = new Room<string>(secret, call, bob);
+  await a.put(id, 'Ada', 60000);
+  await b.put(await ownId(bob), 'Bob', 60000);
+  await expect(b.put(id, 'falsch', 60000)).rejects.toThrow('403');
+  await expect(b.remove(id)).rejects.toThrow('403');
+  await b.remove();
+  // Unlesbares eines Mitglieds verdeckt die Einträge der anderen nicht.
+  let path = '', headers: any;
+  await new Room(secret, async (p, i) => { path = p; headers = i?.headers; }).put('stoerung', 1, 1000);
+  await call(path, { method: 'PUT', headers, body: '{"data":"kaputt","ttl":60000}' });
+  expect((await a.list()).map((e) => e.value).sort()).toEqual(['Ada', 'Bob']);
+  await a.remove(id);
+  expect((await b.list()).map((e) => e.value)).toEqual(['Bob']);
+});
+
+it('begrenzt Größe und neue Einträge je Anschluss', async () => {
+  const s = await serve({ trustProxy: true, perDay: 10 });
+  const room = (id: string, ip: string, size = 1, member = 'member-1') => s.api(`room/${id}/${member}`, { method: 'PUT', headers: { 'x-token': 'token-richtig', 'x-forwarded-for': ip }, body: JSON.stringify({ data: 'x'.repeat(size), ttl: 1000 }) }).then((r: Response) => r.status);
+  expect([await room('raum-00001', '2001:db8:1:2::1'), await room('raum-00002', '2001:db8:1:2:ffff::9'), await room('raum-00003', '2001:db8:1:2:3:4:5:6')]).toEqual([200, 200, 429]);
+  expect([await room('raum-00001', '2001:db8:1:2::1'), await room('raum-00003', '2001:db8:1:3::1'), await room('raum-00004', '::ffff:10.0.0.1')]).toEqual([200, 200, 200]);
+  expect([await room('raum-00001', '10.0.0.2', 65537), await room('raum-00001', '10.0.0.2', 65000), await room('raum-00001', '10.0.0.2', 65000, 'member-2'), await room('raum-00001', '10.0.0.2', 65000, 'member-3')]).toEqual([413, 200, 200, 409]);
+  // Unter einer „w-“-Kennung verfällt alles nach höchstens 7 Tagen, auch wenn jemand ein Jahr verlangt.
+  const key = await ownId(newSecret()), write = 'schluessel', own = `w-${createHash('sha256').update(write).digest('base64url')}`;
+  const put = (path: string) => s.api(`room/${path}`, { method: 'PUT', headers: { 'x-token': 'token-richtig', 'x-write': write, 'x-forwarded-for': '10.0.0.3' }, body: JSON.stringify({ data: 'x', ttl: 365 * 86400000 }) }).then((r: Response) => r.status);
+  expect([await put(`${key}/member-1`), await put(`${own}/member-1`)]).toEqual([403, 200]);
+  time += 8 * 86400000;
+  expect(await (await s.api(`room/${own}`, { headers: { 'x-token': 'token-richtig' } })).json()).toEqual([]);
+  s.resetDay();
+  expect(await room('raum-00005', '2001:db8:1:2::1')).toBe(200);
+  s.close();
+});
+
+it('speichert vom Push-Abo nur das Nötige und sendet in kleinen Gruppen', async () => {
+  let open = 0, most = 0;
+  const seen: any[] = [], s = await serve({ push: { sendNotification: async (x: any) => { seen.push(x); most = Math.max(most, ++open); await new Promise((ok) => setTimeout(ok, 5)); open--; } } });
+  const put = (id: string, endpoint: string) => s.api(`push/${id}`, { method: 'PUT', body: JSON.stringify({ subscription: { endpoint, keys: { p256dh: 'p', auth: 'a' }, ballast: 'x'.repeat(5000) }, alarms: Array(20).fill({ at: time + 1000, title: 'x', body: 'y' }) }) }).then((r: Response) => r.status);
+  for (const bad of ['https://storage.googleapis.com/x', 'https://fcm.googleapis.com:8443/x', 'https://evil-fcm.googleapis.com/x', `https://fcm.googleapis.com/${'x'.repeat(2048)}`]) expect(await put('geraet-00', bad)).toBe(400);
+  for (const [i, host] of ['fcm.googleapis.com', 'updates.push.services.mozilla.com', 'web.push.apple.com', 'wns2-par02p.notify.windows.com'].entries()) expect(await put(`geraet-0${i + 1}`, `https://${host}/x`)).toBe(200);
+  time += 1500;
+  await Promise.all([s.sendAlarms(), s.sendAlarms()]);
+  expect([seen.length, most]).toEqual([80, 20]);
+  expect(seen[0]).toEqual({ endpoint: 'https://fcm.googleapis.com/x', keys: { p256dh: 'p', auth: 'a' } });
+  s.close();
 });
 
 it('begrenzt Räume und Push-Einträge und räumt alte auf', async () => {

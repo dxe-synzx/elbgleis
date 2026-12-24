@@ -48,7 +48,9 @@ struct MapScene: Decodable {
 }
 
 private func lngLat(_ p: [Double]) -> CLLocationCoordinate2D {
-    CLLocationCoordinate2D(latitude: p.count > 1 ? p[1] : 0, longitude: p.first ?? 0)
+    let c = CLLocationCoordinate2D(latitude: p.count > 1 ? p[1] : 0, longitude: p.first ?? 0)
+    // Mit ungültigen Werten aus einer Datenquelle stürzt MapKit ab.
+    return CLLocationCoordinate2DIsValid(c) ? c : CLLocationCoordinate2D(latitude: 0, longitude: 0)
 }
 
 private func color(_ hex: String) -> UIColor {
@@ -230,7 +232,7 @@ final class MapHost: NSObject, MKMapViewDelegate {
     func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
         // Nahe Radstationen fasst die Karte zusammen, die Zahl ist die Summe der Räder.
         if let cluster = annotation as? MKClusterAnnotation {
-            let count = cluster.memberAnnotations.reduce(0) { $0 + (($1 as? MapPin)?.count ?? 0) }
+            let count = cluster.memberAnnotations.reduce(0) { $0 &+ (($1 as? MapPin)?.count ?? 0) }
             cluster.title = "MOBIbike: \(count)"
             return bikeView(mapView, cluster, count)
         }

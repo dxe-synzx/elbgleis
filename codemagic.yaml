@@ -22,8 +22,12 @@ workflows:
           xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build 2>&1 | tee ../../shots/xcodebuild.log | grep -E 'error:|AppleMap.*warning:|BUILD'
       - name: App im Simulator bedienen
         script: |
-          curl -fsSL https://get.maestro.mobile.dev | bash
-          export PATH="$HOME/.maestro/bin:$PATH"
+          set -e
+          # Feste Version mit Prüfsumme statt eines fremden Installationsskripts.
+          curl -fsSLo maestro.zip https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip
+          echo "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500  maestro.zip" | shasum -a 256 -c
+          unzip -q maestro.zip -d "$HOME"
+          export PATH="$HOME/maestro/bin:$PATH"
           bash test/ios.sh
     artifacts:
       - shots/**
@@ -41,7 +45,8 @@ workflows:
       xcode: latest
     scripts:
       - name: Web-App bauen
-        script: npm ci && npm run build && npx cap sync ios
+        # Fremde Pakete brauchen den Signaturschlüssel nicht.
+        script: unset CERTIFICATE_PRIVATE_KEY && npm ci && npm run build && npx cap sync ios
       - name: Version setzen
         script: |
           sed -i '' "s/CURRENT_PROJECT_VERSION = .*;/CURRENT_PROJECT_VERSION = $PROJECT_BUILD_NUMBER;/; s/MARKETING_VERSION = .*;/MARKETING_VERSION = $(node -p 'require("./package.json").version');/" ios/App/App.xcodeproj/project.pbxproj

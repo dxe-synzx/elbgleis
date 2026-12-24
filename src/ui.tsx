@@ -50,6 +50,8 @@ export const Line = ({ line, mode }: { line: string; mode: Mode }) => (
   <span class={`line m-${mode}`}><Icon name={MODE[mode].icon} /><span class="sr">{t(MODE[mode].name)} </span><b dir="ltr">{line}</b></span>
 );
 
+/** Prüft Zeitpunkte, die von anderen Geräten kommen. */
+export const isTime = (ms: unknown): ms is number => typeof ms === 'number' && Math.abs(ms) <= 864e13;
 export const time = (ms: number) => new Intl.DateTimeFormat(locale(), { hour: '2-digit', minute: '2-digit' }).format(ms);
 export const day = (ms: number) => new Date(ms).toDateString() === new Date().toDateString() ? t('Heute') : new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'numeric' }).format(ms);
 /** Uhrzeit, mit Tag davor, wenn sie nicht heute ist. */

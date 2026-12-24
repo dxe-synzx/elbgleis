@@ -57,7 +57,7 @@ public class LiveService extends Service {
 
     /** Endet auch dann kurz nach der Ankunft, wenn die Web-App sich nicht mehr meldet. */
     private void limit(JSONObject data) throws JSONException {
-        long left = Math.max(1000, data.getLong("end") + 2 * 60000 - System.currentTimeMillis());
+        long left = Math.min(6 * 3600000, Math.max(1000, data.getLong("end") + 2 * 60000 - System.currentTimeMillis()));
         handler.removeCallbacksAndMessages(null);
         handler.postDelayed(this::stopSelf, left);
         if (wake == null) wake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "elbgleis:live");
@@ -103,7 +103,17 @@ public class LiveService extends Service {
             .setOnlyAlertOnce(true)
             .setRequestPromotedOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            // Wer auf dem Sperrbildschirm private Inhalte ausblendet, sieht dort nur Ankunft und Countdown, nicht das Ziel.
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(new NotificationCompat.Builder(this, CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat_tram)
+                .setContentTitle(d.getString("channel"))
+                .setContentText(d.getString("status"))
+                .setWhen(until)
+                .setShowWhen(true)
+                .setUsesChronometer(until > System.currentTimeMillis())
+                .setChronometerCountDown(true)
+                .build())
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), flags))
             .setDeleteIntent(PendingIntent.getService(this, 1, new Intent(this, LiveService.class).setAction(DISMISS).putExtra("key", key), flags));

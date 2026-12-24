@@ -18,6 +18,8 @@ appId: app.elbgleis
 - swipe: { start: "50%, 65%", end: "40%, 35%", duration: 300 }
 - tapOn: "MOBIbike"
 - assertVisible: "MOBIbike"
+# Wieder ausblenden: Auf dem iPad bleibt die Karte neben allen Seiten sichtbar und bremst jede Abfrage.
+- tapOn: "MOBIbike"
 - tapOn: "Start"
 - tapOn: "Ziel oder ganzer Satz"
 - inputText: "Bahnhof Neustadt"
@@ -25,7 +27,7 @@ appId: app.elbgleis
 - extendedWaitUntil: { visible: ".*min zu Fu.*", timeout: 30000 }
 - takeScreenshot: 4-verbindung
 - tapOn: { text: ".*min zu Fu.*", index: 0 }
-- extendedWaitUntil: { visible: "Fahrt begleiten", timeout: 20000 }
+- extendedWaitUntil: { visible: "Fahrt begleiten", timeout: 60000 }
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 5-route
 # Schnellaktion am App-Symbol aus dem Kaltstart: Ohne festgelegte Arbeit führt sie zu den eigenen Orten.

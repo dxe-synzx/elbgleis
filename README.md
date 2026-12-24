@@ -63,7 +63,7 @@ Open http://localhost:8787 and you are looking at real departures.
 |---|---|---|
 | Web | works | `npm run build && npm start` |
 | Web without a server | works | `npm run web` (put your legal notice in `.env.web.local`, output in `release/web`) |
-| Private web app for friends | tested locally | `npm run web:privat`, upload `release/privat` to Cloudflare Pages and set the secret `ZUGANGSCODES` (`name code` pairs separated by commas, codes of 20+ characters) |
+| Private web app for friends | tested locally | `npm run web:privat`, upload `release/privat` to Cloudflare Pages and set the secret `ZUGANGSCODES` (`name code` pairs separated by commas, codes of 20+ characters); in the project settings let Functions **fail closed**, otherwise the site opens without a code once the daily request limit is reached |
 | Windows | works | `npm run dist` |
 | Android | tested in the emulator (Android 16) | `npm run mobile`, then `./gradlew assembleDebug` in `android/` (JDK 21, SDK 37) |
 | iPhone, iPad | runs on an iPhone 13 (iOS 27) | `npm run mobile`, then Xcode. Native Apple Maps included |
@@ -91,7 +91,7 @@ Departures and trips come straight from the transit network. The small server in
 | Variable | Effect |
 |---|---|
 | `VAPID_SUBJECT` | `mailto:` address of the operator. Without it, web push is off |
-| `TRUST_PROXY=1` | Set it only behind your own reverse proxy: the rate limit then uses the last `X-Forwarded-For` address |
+| `TRUST_PROXY=1` | Required behind your own reverse proxy, otherwise all users share one rate limit. Never set it without one: the limit uses the last `X-Forwarded-For` address |
 | `DB_FILE`, `PORT` | Location of the SQLite file, port |
 | `VITE_API` (at build time) | Public server address, needed for Android, iOS and desktop |
 

@@ -66,7 +66,7 @@ async function apply() {
   if (native) {
     const old = (await api.getPending()).notifications;
     if (old.length) await api.cancel({ notifications: old });
-    if (android) await api.createChannel({ id: 'alarm', name: 'Fahrtalarme', importance: 5, visibility: 1, vibration: true });
+    if (android) await api.createChannel({ id: 'alarm', name: 'Fahrtalarme', importance: 5, visibility: 0, vibration: true });
     // Ohne Freigabe öffnet das Plugin bei jedem exakten Alarm die Systemeinstellungen, daher vorher prüfen.
     const isExactNotification = await exactAllowed();
     if (future.length) await api.schedule({ notifications: future.map((a, i) => ({ id: i + 1, title: a.title, body: a.body, channelId: 'alarm', isExactNotification, schedule: { at: new Date(a.at), allowWhileIdle: true } })) });

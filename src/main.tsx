@@ -10,14 +10,14 @@ import '@fontsource/barlow-condensed/latin-ext-700.css';
 import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { effect } from '@preact/signals';
 import { render } from 'preact';
-import { isSecret } from './cloud';
+import { isSecret, isShare } from './cloud';
 import { Home, quick, Stop } from './home';
 import { lang, t } from './i18n';
 import { Legal } from './legal';
 import { Follow, Live, publish, refreshLive } from './livetrip';
 import { dark, MapView } from './map';
 import { Alerts, Me, tellCircle } from './more';
-import { active, circle, favs, go, locate, online, settings, sync, syncNow, toast, view, type View } from './state';
+import { active, circle, dropStale, endShare, favs, go, locate, online, setCircle, settings, stale, sync, syncNow, toast, view, type View } from './state';
 import './style.css';
 import { Bike, Meet, RouteView, Trips } from './trips';
 import { Icon, type IconName } from './ui';
@@ -46,7 +46,7 @@ function App() {
     <div class={`app v-${v.tab} ${withMap ? 'withmap' : ''}`}>
       <a class="skip" href="#main">{t('Zum Inhalt springen')}</a>
       <nav aria-label={t('Hauptmenü')}><span class="brand"><img src="./icon.svg" alt="" />Elbgleis</span>{TABS.map(([tab, icon, name]) => <button class={`nav-${tab}`} aria-current={v.tab === tab ? 'page' : undefined} onClick={() => go({ tab } as View)}><Icon name={icon} /><span>{t(name)}</span></button>)}</nav>
-      <main id="main" tabIndex={-1}>{!online.value && <p class="offline" role="status">{t('Offline. Du siehst gespeicherte Daten.')}</p>}<Screen v={v} /></main>
+      <main id="main" tabIndex={-1}>{!online.value && <p class="offline" role="status">{t('Offline. Du siehst gespeicherte Daten.')}</p>}{active.value.share && <p class="notice warn" role="status"><span>{t('Dein Live-Standort wird geteilt.')}</span><button onClick={endShare}>{t('Freigabe beenden')}</button></p>}<Screen v={v} /></main>
       <MapView />
       <div class="toast" role="status" aria-live="polite">{toast.value && <p>{toast.value}</p>}</div>
     </div>
@@ -77,10 +77,11 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { se
 function openLink() {
   const [, key, secret] = /^#(folge|kreis)=([\w-]+)$/.exec(location.hash) ?? [], hash = location.hash;
   if (hash) history.replaceState(null, '', location.pathname);
-  if (key === 'folge' && isSecret(secret)) go({ tab: 'follow', secret }, true);
+  if (key === 'folge' && isShare(secret)) go({ tab: 'follow', secret }, true);
   else if (hash === '#rechtliches') go({ tab: 'legal' }, true);
   else if (key === 'kreis' && isSecret(secret)) {
-    if (confirm(t('Dem Kreis beitreten? Geteilt wird nur, was du antippst.'))) { circle.value = { ...circle.value, secret }; void tellCircle({}).catch(() => {}); }
+    const old = circle.value.secret;
+    if (old !== secret && confirm(old ? t('Dem neuen Kreis beitreten? Deinen bisherigen Kreis verlässt du damit. Geteilt wird nur, was du antippst.') : t('Dem Kreis beitreten? Geteilt wird nur, was du antippst.'))) { void setCircle(secret); void tellCircle({}).catch(() => {}); }
     go({ tab: 'me' }, true);
   } else if (hash === '#home' || hash === '#work') void quick(hash.slice(1) as 'home' | 'work');
   else go(history.state?.tab ? history.state : { tab: 'home' }, true);
@@ -92,10 +93,11 @@ addEventListener('hashchange', openLink);
 // Hintergrundarbeit: Fahrt aktualisieren und nur bei aktiver Freigabe den Standort lesen.
 setInterval(() => { if (view.value.tab !== 'live' || document.hidden) void refreshLive().catch(() => {}); }, 30000);
 setInterval(() => {
+  if (stale.value.length) void dropStale();
   const { share, route } = active.value;
   if (!route) return;
-  if (share) void locate().catch(() => {}).then(() => publish());
-  if (circle.value.secret && circle.value.eta) void tellCircle({ text: t('Unterwegs'), eta: route.end }).catch(() => {});
+  if (share) void (Date.now() < route.end ? locate().catch(() => {}) : Promise.resolve()).then(publish).catch(() => {});
+  if (circle.value.secret && circle.value.eta && Date.now() < route.end) void tellCircle({ text: t('Unterwegs'), eta: route.end }).catch(() => {});
 }, 30000);
 let timer: ReturnType<typeof setTimeout>;
 effect(() => { favs.value; if (sync.value.secret) { clearTimeout(timer); timer = setTimeout(() => void syncNow().catch(() => {}), 2000); } });

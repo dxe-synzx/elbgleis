@@ -54,7 +54,6 @@
   "Keine Alternative gefunden.": "No alternative found.",
   "Live-Fahrt": "Live trip",
   "Keine laufende Fahrt. Suche eine Verbindung und tippe auf „Fahrt begleiten“.": "No current trip. Search for a connection and tap “Follow trip”.",
-  "Dein Live-Standort wird verschlüsselt geteilt, bis du die Fahrt oder die Freigabe beendest, höchstens 2 Stunden nach der letzten Meldung. Jeder mit dem Link kann ihn sehen. Teilen?": "Your live location is shared encrypted until you end the trip or stop sharing, at most 2 hours after the last update. Anyone with the link can see it. Share?",
   "Der Server für Freigaben ist nicht erreichbar.": "The sharing server cannot be reached.",
   "Meine Fahrt": "My trip",
   "Link kopiert": "Link copied",
@@ -353,7 +352,16 @@
   "Losgehen": "Leave",
   "Impressum und Datenschutz": "Legal notice and privacy (German)",
   "Alle Daten auf diesem Gerät endgültig löschen?": "Permanently delete all data on this device?",
-  "Auf diesem Gerät ist alles gelöscht. Der Server war nicht erreichbar, dort verfallen die restlichen Daten spätestens nach einem Jahr.": "Everything on this device is deleted. The server could not be reached; the remaining data there expires after one year at the latest."
+  "Auf diesem Gerät ist alles gelöscht. Der Server war nicht erreichbar, dort verfallen die restlichen Daten spätestens nach einem Jahr.": "Everything on this device is deleted. The server could not be reached; the remaining data there expires after one year at the latest.",
+  "Dein Live-Standort wird geteilt.": "Your live location is being shared.",
+  "Dem neuen Kreis beitreten? Deinen bisherigen Kreis verlässt du damit. Geteilt wird nur, was du antippst.": "Join the new circle? You will leave your current circle. Only what you tap is shared.",
+  "Dein Eintrag wird gelöscht, sobald der Server erreichbar ist.": "Your entry will be deleted as soon as the server is reachable.",
+  "Neuen Einladungslink erzeugen? Alle müssen ihn neu öffnen. Wer ihn nicht bekommt, sieht deine neuen Einträge nicht mehr.": "Create a new invitation link? Everyone has to open it again. Anyone who does not get it will no longer see your new entries.",
+  "Link erneuern": "Renew link",
+  "Jeder mit dem Einladungslink kann mitlesen, auch wenn er hier nicht steht.": "Anyone with the invitation link can read along, even if they are not listed here.",
+  "Neuen Code erzeugen? Deine anderen Geräte gleichen erst wieder ab, wenn du ihn dort eingibst.": "Create a new code? Your other devices will only sync again once you enter it there.",
+  "Trennen gilt nur für dieses Gerät. Ist ein anderes verloren, erzeuge einen neuen Code.": "Disconnecting only affects this device. If another one is lost, create a new code.",
+  "Dein Live-Standort wird verschlüsselt geteilt, bis du die Fahrt oder die Freigabe beendest, längstens bis 10 Minuten nach der Ankunft. Jeder mit dem Link kann ihn sehen. Teilen?": "Your live location is shared encrypted until you end the trip or stop sharing, at most until 10 minutes after arrival. Anyone with the link can see it. Share?"
  },
  "cs": {
   "Lege unter „Ich“ zuerst dein Zuhause fest.": "Nejdřív si v části „Já“ nastav domov.",
@@ -410,7 +418,6 @@
   "Keine Alternative gefunden.": "Žádná alternativa nenalezena.",
   "Live-Fahrt": "Jízda živě",
   "Keine laufende Fahrt. Suche eine Verbindung und tippe auf „Fahrt begleiten“.": "Žádná probíhající jízda. Vyhledej spojení a klepni na „Sledovat jízdu“.",
-  "Dein Live-Standort wird verschlüsselt geteilt, bis du die Fahrt oder die Freigabe beendest, höchstens 2 Stunden nach der letzten Meldung. Jeder mit dem Link kann ihn sehen. Teilen?": "Tvoje poloha se sdílí šifrovaně, dokud neukončíš jízdu nebo sdílení, nejdéle 2 hodiny po posledním hlášení. Uvidí ji každý, kdo má odkaz. Sdílet?",
   "Der Server für Freigaben ist nicht erreichbar.": "Server pro sdílení není dostupný.",
   "Meine Fahrt": "Moje jízda",
   "Link kopiert": "Odkaz zkopírován",
@@ -709,7 +716,16 @@
   "Losgehen": "Odchod",
   "Impressum und Datenschutz": "Právní informace a soukromí (německy)",
   "Alle Daten auf diesem Gerät endgültig löschen?": "Trvale smazat všechna data v tomto zařízení?",
-  "Auf diesem Gerät ist alles gelöscht. Der Server war nicht erreichbar, dort verfallen die restlichen Daten spätestens nach einem Jahr.": "V tomto zařízení je vše smazáno. Server nebyl dostupný, zbývající data tam vyprší nejpozději za rok."
+  "Auf diesem Gerät ist alles gelöscht. Der Server war nicht erreichbar, dort verfallen die restlichen Daten spätestens nach einem Jahr.": "V tomto zařízení je vše smazáno. Server nebyl dostupný, zbývající data tam vyprší nejpozději za rok.",
+  "Dein Live-Standort wird geteilt.": "Tvoje poloha se právě sdílí.",
+  "Dem neuen Kreis beitreten? Deinen bisherigen Kreis verlässt du damit. Geteilt wird nur, was du antippst.": "Připojit se k novému kruhu? Dosavadní kruh tím opustíš. Sdílí se jen to, na co klepneš.",
+  "Dein Eintrag wird gelöscht, sobald der Server erreichbar ist.": "Tvůj záznam se smaže, jakmile bude server dostupný.",
+  "Neuen Einladungslink erzeugen? Alle müssen ihn neu öffnen. Wer ihn nicht bekommt, sieht deine neuen Einträge nicht mehr.": "Vytvořit novou pozvánku? Všichni ji musí znovu otevřít. Kdo ji nedostane, tvoje nové záznamy už neuvidí.",
+  "Link erneuern": "Obnovit odkaz",
+  "Jeder mit dem Einladungslink kann mitlesen, auch wenn er hier nicht steht.": "Číst může každý, kdo má pozvánku, i když tu není uveden.",
+  "Neuen Code erzeugen? Deine anderen Geräte gleichen erst wieder ab, wenn du ihn dort eingibst.": "Vytvořit nový kód? Tvoje ostatní zařízení se začnou znovu synchronizovat, až ho tam zadáš.",
+  "Trennen gilt nur für dieses Gerät. Ist ein anderes verloren, erzeuge einen neuen Code.": "Odpojení platí jen pro toto zařízení. Pokud jsi jiné ztratil/a, vytvoř nový kód.",
+  "Dein Live-Standort wird verschlüsselt geteilt, bis du die Fahrt oder die Freigabe beendest, längstens bis 10 Minuten nach der Ankunft. Jeder mit dem Link kann ihn sehen. Teilen?": "Tvoje poloha se sdílí šifrovaně, dokud neukončíš jízdu nebo sdílení, nejdéle do 10 minut po příjezdu. Uvidí ji každý, kdo má odkaz. Sdílet?"
  },
  "pl": {
   "Lege unter „Ich“ zuerst dein Zuhause fest.": "Najpierw ustaw dom w sekcji „Ja”.",
@@ -766,7 +782,6 @@
   "Keine Alternative gefunden.": "Nie znaleziono alternatywy.",
   "Live-Fahrt": "Podróż na żywo",
   "Keine laufende Fahrt. Suche eine Verbindung und tippe auf „Fahrt begleiten“.": "Brak trwającej podróży. Wyszukaj połączenie i dotknij „Śledź podróż”.",
-  "Dein Live-Standort wird verschlüsselt geteilt, bis du die Fahrt oder die Freigabe beendest, höchstens 2 Stunden nach der letzten Meldung. Jeder mit dem Link kann ihn sehen. Teilen?": "Twoja lokalizacja jest udostępniana w formie zaszyfrowanej do końca podróży lub udostępniania, najwyżej 2 godziny po ostatniej aktualizacji. Zobaczy ją każdy z linkiem. Udostępnić?",
   "Der Server für Freigaben ist nicht erreichbar.": "Serwer udostępniania jest nieosiągalny.",
   "Meine Fahrt": "Moja podróż",
   "Link kopiert": "Skopiowano link",
@@ -1065,7 +1080,16 @@
   "Losgehen": "Wyjście",
   "Impressum und Datenschutz": "Nota prawna i prywatność (po niemiecku)",
   "Alle Daten auf diesem Gerät endgültig löschen?": "Trwale usunąć wszystkie dane na tym urządzeniu?",
-  "Auf diesem Gerät ist alles gelöscht. Der Server war nicht erreichbar, dort verfallen die restlichen Daten spätestens nach einem Jahr.": "Na tym urządzeniu wszystko usunięto. Serwer był nieosiągalny, pozostałe tam dane wygasną najpóźniej po roku."
+  "Auf diesem Gerät ist alles gelöscht. Der Server war nicht erreichbar, dort verfallen die restlichen Daten spätestens nach einem Jahr.": "Na tym urządzeniu wszystko usunięto. Serwer był nieosiągalny, pozostałe tam dane wygasną najpóźniej po roku.",
+  "Dein Live-Standort wird geteilt.": "Twoja lokalizacja jest udostępniana.",
+  "Dem neuen Kreis beitreten? Deinen bisherigen Kreis verlässt du damit. Geteilt wird nur, was du antippst.": "Dołączyć do nowego kręgu? Opuścisz przy tym dotychczasowy. Udostępniane jest tylko to, co dotkniesz.",
+  "Dein Eintrag wird gelöscht, sobald der Server erreichbar ist.": "Twój wpis zostanie usunięty, gdy serwer będzie dostępny.",
+  "Neuen Einladungslink erzeugen? Alle müssen ihn neu öffnen. Wer ihn nicht bekommt, sieht deine neuen Einträge nicht mehr.": "Utworzyć nowe zaproszenie? Wszyscy muszą je ponownie otworzyć. Kto go nie dostanie, nie zobaczy twoich nowych wpisów.",
+  "Link erneuern": "Odnów link",
+  "Jeder mit dem Einladungslink kann mitlesen, auch wenn er hier nicht steht.": "Każdy z zaproszeniem może czytać, nawet jeśli nie ma go na liście.",
+  "Neuen Code erzeugen? Deine anderen Geräte gleichen erst wieder ab, wenn du ihn dort eingibst.": "Utworzyć nowy kod? Pozostałe urządzenia zsynchronizują się dopiero, gdy go tam wpiszesz.",
+  "Trennen gilt nur für dieses Gerät. Ist ein anderes verloren, erzeuge einen neuen Code.": "Rozłączenie dotyczy tylko tego urządzenia. Jeśli inne zginęło, utwórz nowy kod.",
+  "Dein Live-Standort wird verschlüsselt geteilt, bis du die Fahrt oder die Freigabe beendest, längstens bis 10 Minuten nach der Ankunft. Jeder mit dem Link kann ihn sehen. Teilen?": "Twoja lokalizacja jest udostępniana w formie zaszyfrowanej do końca podróży lub udostępniania, najdłużej do 10 minut po przyjeździe. Zobaczy ją każdy z linkiem. Udostępnić?"
  },
  "tr": {
   "Lege unter „Ich“ zuerst dein Zuhause fest.": "Önce “Ben” bölümünde evini belirle.",
@@ -1122,7 +1146,6 @@
   "Keine Alternative gefunden.": "Alternatif bulunamadı.",
   "Live-Fahrt": "Canlı yolculuk",
   "Keine laufende Fahrt. Suche eine Verbindung und tippe auf „Fahrt begleiten“.": "Süren yolculuk yok. Bağlantı ara ve “Yolculuğu izle”ye dokun.",
-  "Dein Live-Standort wird verschlüsselt geteilt, bis du die Fahrt oder die Freigabe beendest, höchstens 2 Stunden nach der letzten Meldung. Jeder mit dem Link kann ihn sehen. Teilen?": "Canlı konumun, yolculuğu ya da paylaşımı bitirene kadar şifreli paylaşılır; son bildirimden en fazla 2 saat sonra biter. Bağlantıya sahip herkes görebilir. Paylaşılsın mı?",
   "Der Server für Freigaben ist nicht erreichbar.": "Paylaşım sunucusuna ulaşılamıyor.",
   "Meine Fahrt": "Yolculuğum",
   "Link kopiert": "Bağlantı kopyalandı",
@@ -1421,7 +1444,16 @@
   "Losgehen": "Çıkış",
   "Impressum und Datenschutz": "Künye ve gizlilik (Almanca)",
   "Alle Daten auf diesem Gerät endgültig löschen?": "Bu cihazdaki tüm veriler kalıcı olarak silinsin mi?",
-  "Auf diesem Gerät ist alles gelöscht. Der Server war nicht erreichbar, dort verfallen die restlichen Daten spätestens nach einem Jahr.": "Bu cihazdaki her şey silindi. Sunucuya ulaşılamadı; oradaki kalan veriler en geç bir yıl sonra silinir."
+  "Auf diesem Gerät ist alles gelöscht. Der Server war nicht erreichbar, dort verfallen die restlichen Daten spätestens nach einem Jahr.": "Bu cihazdaki her şey silindi. Sunucuya ulaşılamadı; oradaki kalan veriler en geç bir yıl sonra silinir.",
+  "Dein Live-Standort wird geteilt.": "Canlı konumun paylaşılıyor.",
+  "Dem neuen Kreis beitreten? Deinen bisherigen Kreis verlässt du damit. Geteilt wird nur, was du antippst.": "Yeni çevreye katılınsın mı? Şimdiki çevrenden ayrılırsın. Yalnızca dokunduğun paylaşılır.",
+  "Dein Eintrag wird gelöscht, sobald der Server erreichbar ist.": "Sunucuya ulaşılır ulaşılmaz kaydın silinecek.",
+  "Neuen Einladungslink erzeugen? Alle müssen ihn neu öffnen. Wer ihn nicht bekommt, sieht deine neuen Einträge nicht mehr.": "Yeni davet bağlantısı oluşturulsun mu? Herkesin onu yeniden açması gerekir. Almayanlar yeni kayıtlarını artık göremez.",
+  "Link erneuern": "Bağlantıyı yenile",
+  "Jeder mit dem Einladungslink kann mitlesen, auch wenn er hier nicht steht.": "Davet bağlantısı olan herkes, burada görünmese de okuyabilir.",
+  "Neuen Code erzeugen? Deine anderen Geräte gleichen erst wieder ab, wenn du ihn dort eingibst.": "Yeni kod oluşturulsun mu? Diğer cihazların ancak kodu orada girince yeniden eşitlenir.",
+  "Trennen gilt nur für dieses Gerät. Ist ein anderes verloren, erzeuge einen neuen Code.": "Bağlantıyı kesmek yalnızca bu cihaz için geçerlidir. Başka biri kaybolduysa yeni kod oluştur.",
+  "Dein Live-Standort wird verschlüsselt geteilt, bis du die Fahrt oder die Freigabe beendest, längstens bis 10 Minuten nach der Ankunft. Jeder mit dem Link kann ihn sehen. Teilen?": "Canlı konumun, yolculuğu ya da paylaşımı bitirene kadar, en geç varıştan 10 dakika sonrasına kadar şifreli paylaşılır. Bağlantıya sahip herkes görebilir. Paylaşılsın mı?"
  },
  "uk": {
   "Lege unter „Ich“ zuerst dein Zuhause fest.": "Спершу вкажи дім у розділі «Я».",
@@ -1478,7 +1510,6 @@
   "Keine Alternative gefunden.": "Альтернативи не знайдено.",
   "Live-Fahrt": "Поїздка наживо",
   "Keine laufende Fahrt. Suche eine Verbindung und tippe auf „Fahrt begleiten“.": "Немає поточної поїздки. Знайди сполучення й торкнися «Супроводжувати поїздку».",
-  "Dein Live-Standort wird verschlüsselt geteilt, bis du die Fahrt oder die Freigabe beendest, höchstens 2 Stunden nach der letzten Meldung. Jeder mit dem Link kann ihn sehen. Teilen?": "Твоє місцезнаходження передається зашифровано, доки ти не завершиш поїздку або доступ, щонайбільше 2 години після останнього оновлення. Його бачить кожен, хто має посилання. Поділитися?",
   "Der Server für Freigaben ist nicht erreichbar.": "Сервер спільного доступу недоступний.",
   "Meine Fahrt": "Моя поїздка",
   "Link kopiert": "Посилання скопійовано",
@@ -1777,7 +1808,16 @@
   "Losgehen": "Вихід",
   "Impressum und Datenschutz": "Правова інформація та приватність (німецькою)",
   "Alle Daten auf diesem Gerät endgültig löschen?": "Остаточно видалити всі дані на цьому пристрої?",
-  "Auf diesem Gerät ist alles gelöscht. Der Server war nicht erreichbar, dort verfallen die restlichen Daten spätestens nach einem Jahr.": "На цьому пристрої все видалено. Сервер був недоступний, решта даних там зникне щонайпізніше за рік."
+  "Auf diesem Gerät ist alles gelöscht. Der Server war nicht erreichbar, dort verfallen die restlichen Daten spätestens nach einem Jahr.": "На цьому пристрої все видалено. Сервер був недоступний, решта даних там зникне щонайпізніше за рік.",
+  "Dein Live-Standort wird geteilt.": "Твоє місцезнаходження зараз передається.",
+  "Dem neuen Kreis beitreten? Deinen bisherigen Kreis verlässt du damit. Geteilt wird nur, was du antippst.": "Приєднатися до нового кола? Поточне коло ти при цьому залишиш. Передається лише те, чого ти торкнешся.",
+  "Dein Eintrag wird gelöscht, sobald der Server erreichbar ist.": "Твій запис буде видалено, щойно сервер стане доступним.",
+  "Neuen Einladungslink erzeugen? Alle müssen ihn neu öffnen. Wer ihn nicht bekommt, sieht deine neuen Einträge nicht mehr.": "Створити нове запрошення? Усі мають відкрити його заново. Хто його не отримає, більше не бачитиме твоїх нових записів.",
+  "Link erneuern": "Оновити посилання",
+  "Jeder mit dem Einladungslink kann mitlesen, auch wenn er hier nicht steht.": "Читати може кожен, хто має запрошення, навіть якщо його тут немає.",
+  "Neuen Code erzeugen? Deine anderen Geräte gleichen erst wieder ab, wenn du ihn dort eingibst.": "Створити новий код? Інші твої пристрої синхронізуються знову, лише коли ти введеш його там.",
+  "Trennen gilt nur für dieses Gerät. Ist ein anderes verloren, erzeuge einen neuen Code.": "Від’єднання діє лише для цього пристрою. Якщо інший загублено, створи новий код.",
+  "Dein Live-Standort wird verschlüsselt geteilt, bis du die Fahrt oder die Freigabe beendest, längstens bis 10 Minuten nach der Ankunft. Jeder mit dem Link kann ihn sehen. Teilen?": "Твоє місцезнаходження передається зашифровано, доки ти не завершиш поїздку або доступ, щонайдовше до 10 хвилин після прибуття. Його бачить кожен, хто має посилання. Поділитися?"
  },
  "ar": {
   "Lege unter „Ich“ zuerst dein Zuhause fest.": "حدّد منزلك أولاً ضمن «أنا».",
@@ -1834,7 +1874,6 @@
   "Keine Alternative gefunden.": "لم يتم العثور على بديل.",
   "Live-Fahrt": "رحلة مباشرة",
   "Keine laufende Fahrt. Suche eine Verbindung und tippe auf „Fahrt begleiten“.": "لا توجد رحلة حالية. ابحث عن رحلة واضغط «مرافقة الرحلة».",
-  "Dein Live-Standort wird verschlüsselt geteilt, bis du die Fahrt oder die Freigabe beendest, höchstens 2 Stunden nach der letzten Meldung. Jeder mit dem Link kann ihn sehen. Teilen?": "تتم مشاركة موقعك المباشر مشفّراً حتى تنهي الرحلة أو المشاركة، وبحد أقصى ساعتين بعد آخر تحديث. يمكن لأي شخص لديه الرابط رؤيته. هل تريد المشاركة؟",
   "Der Server für Freigaben ist nicht erreichbar.": "تعذر الوصول إلى خادم المشاركة.",
   "Meine Fahrt": "رحلتي",
   "Link kopiert": "تم نسخ الرابط",
@@ -2133,6 +2172,15 @@
   "Losgehen": "الانطلاق",
   "Impressum und Datenschutz": "البيانات القانونية والخصوصية (بالألمانية)",
   "Alle Daten auf diesem Gerät endgültig löschen?": "هل تريد حذف جميع البيانات على هذا الجهاز نهائيًا؟",
-  "Auf diesem Gerät ist alles gelöscht. Der Server war nicht erreichbar, dort verfallen die restlichen Daten spätestens nach einem Jahr.": "تم حذف كل شيء على هذا الجهاز. تعذّر الوصول إلى الخادم، وستنتهي صلاحية البيانات المتبقية هناك خلال سنة على الأكثر."
+  "Auf diesem Gerät ist alles gelöscht. Der Server war nicht erreichbar, dort verfallen die restlichen Daten spätestens nach einem Jahr.": "تم حذف كل شيء على هذا الجهاز. تعذّر الوصول إلى الخادم، وستنتهي صلاحية البيانات المتبقية هناك خلال سنة على الأكثر.",
+  "Dein Live-Standort wird geteilt.": "تتم الآن مشاركة موقعك المباشر.",
+  "Dem neuen Kreis beitreten? Deinen bisherigen Kreis verlässt du damit. Geteilt wird nur, was du antippst.": "الانضمام إلى الدائرة الجديدة؟ ستغادر بذلك دائرتك الحالية. لا تتم مشاركة إلا ما تضغط عليه.",
+  "Dein Eintrag wird gelöscht, sobald der Server erreichbar ist.": "سيتم حذف إدخالك بمجرد إمكانية الوصول إلى الخادم.",
+  "Neuen Einladungslink erzeugen? Alle müssen ihn neu öffnen. Wer ihn nicht bekommt, sieht deine neuen Einträge nicht mehr.": "إنشاء رابط دعوة جديد؟ يجب على الجميع فتحه من جديد. من لا يحصل عليه لن يرى إدخالاتك الجديدة.",
+  "Link erneuern": "تجديد الرابط",
+  "Jeder mit dem Einladungslink kann mitlesen, auch wenn er hier nicht steht.": "يمكن لكل من لديه رابط الدعوة القراءة، حتى لو لم يظهر هنا.",
+  "Neuen Code erzeugen? Deine anderen Geräte gleichen erst wieder ab, wenn du ihn dort eingibst.": "إنشاء رمز جديد؟ لن تتزامن أجهزتك الأخرى مجدداً إلا بعد إدخاله فيها.",
+  "Trennen gilt nur für dieses Gerät. Ist ein anderes verloren, erzeuge einen neuen Code.": "الفصل يسري على هذا الجهاز فقط. إذا فُقد جهاز آخر، فأنشئ رمزاً جديداً.",
+  "Dein Live-Standort wird verschlüsselt geteilt, bis du die Fahrt oder die Freigabe beendest, längstens bis 10 Minuten nach der Ankunft. Jeder mit dem Link kann ihn sehen. Teilen?": "تتم مشاركة موقعك المباشر مشفّراً حتى تنهي الرحلة أو المشاركة، وبحد أقصى حتى 10 دقائق بعد الوصول. يمكن لأي شخص لديه الرابط رؤيته. هل تريد المشاركة؟"
  }
 }

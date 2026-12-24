@@ -13,8 +13,14 @@ const unb64 = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/
 export const newSecret = () => b64(crypto.getRandomValues(new Uint8Array(18)));
 export const newId = () => b64(crypto.getRandomValues(new Uint8Array(12)));
 export const isSecret = (s: string) => /^[\w-]{24}$/.test(s);
+/** Link einer geteilten Fahrt: Leseschlüssel und Kennung des Raums. */
+export const isShare = (s: string) => /^[\w-]{24}w-[\w-]{43}$/.test(s);
 
 const derive = async (secret: string, use: string) => new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(`${use}:${secret}`)));
+
+const writeKey = async (own: string) => b64(await derive(own, 'write'));
+/** Kennung, unter der nur der Besitzer von `own` schreiben kann: Sie ist der Hash seines Schreibschlüssels, das prüft der Server. */
+export const ownId = async (own: string) => `w-${b64(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(await writeKey(own)))))}`;
 
 export async function request(path: string, init?: RequestInit): Promise<any> {
   const res = await fetch(`${API}/api/${path}`, { ...init, signal: AbortSignal.timeout(10000) });
@@ -25,11 +31,11 @@ export async function request(path: string, init?: RequestInit): Promise<any> {
 export interface Entry<T> { member: string; updated: number; value: T }
 
 export class Room<T> {
-  constructor(readonly secret: string, private base: typeof request = request, private own?: string) {}
+  constructor(readonly secret: string, private base: typeof request = request, private own?: string, readonly room?: string) {}
   private async keys() {
     const [id, token, raw] = await Promise.all(['room', 'token', 'key'].map((u) => derive(this.secret, u)));
-    const write = this.own && { 'x-write': b64(await derive(this.own, 'write')) };
-    return { id: b64(id), headers: { 'x-token': b64(token), 'content-type': 'application/json', ...write }, key: await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']) };
+    const write = this.own && { 'x-write': await writeKey(this.own) };
+    return { id: this.room ?? b64(id), headers: { 'x-token': b64(token), 'content-type': 'application/json', ...write }, key: await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']) };
   }
   async put(member: string, value: T, ttl: number) {
     const { id, headers, key } = await this.keys();
@@ -40,11 +46,13 @@ export class Room<T> {
   async list(): Promise<Entry<T>[]> {
     const { id, headers, key } = await this.keys();
     const rows: { member: string; data: string; updated: number }[] = await this.base(`room/${id}`, { headers });
-    return Promise.all(rows.map(async ({ member, data, updated }) => {
+    // Ein kaputter Eintrag darf die der anderen nicht verdecken.
+    const all = await Promise.allSettled(rows.map(async ({ member, data, updated }) => {
       const [iv, cipher] = data.split('.').map(unb64);
       const text = await crypto.subtle.decrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(member) }, key, cipher);
       return { member, updated, value: JSON.parse(new TextDecoder().decode(text)) };
     }));
+    return all.flatMap((e) => (e.status === 'fulfilled' ? [e.value] : []));
   }
   async remove(member?: string) {
     const { id, headers } = await this.keys();
@@ -52,7 +60,9 @@ export class Room<T> {
   }
 }
 
-/** Raum einer geteilten Fahrt. Der Link enthält nur `secret`, daraus lässt sich der eigene Schlüssel zum Schreiben nicht berechnen. */
+/** Raum einer geteilten Fahrt. Der Link enthält nur Leseschlüssel und Kennung, daraus lässt sich der eigene Schlüssel zum Schreiben nicht berechnen. */
 export async function shareRoom<T>(own: string, base = request) {
-  return new Room<T>(b64((await derive(own, 'follow')).slice(0, 18)), base, own);
+  return new Room<T>(b64((await derive(own, 'follow')).slice(0, 18)), base, own, await ownId(own));
 }
+export const shareLink = (room: Room<unknown>) => room.secret + room.room;
+export const followRoom = <T>(link: string, base = request) => new Room<T>(link.slice(0, 24), base, undefined, link.slice(24));

@@ -81,7 +81,7 @@ const tests = {
     await shot(page, 'pendeln');
     await page.locator('.boardhead').first().click();
     // Weit genug in der Zukunft, damit Fußweg und Vorlauf noch passen.
-    await page.locator('.departures > li:not(.cancelled) > button').nth(12).click();
+    await page.locator('.departures > li:not(.cancelled) > button').last().click();
     await page.getByRole('button', { name: 'Ans Losgehen erinnern' }).click();
     const [r] = await page.evaluate(() => JSON.parse(localStorage['eg.reminders']));
     assert.ok(r.at > Date.now() && r.before > 0, JSON.stringify(r));
@@ -127,10 +127,12 @@ const tests = {
     await page.getByRole('button', { name: 'Fahrt begleiten' }).click();
     await page.locator('.now strong').waitFor();
     await page.getByRole('button', { name: 'Standort teilen' }).click();
-    await page.getByRole('button', { name: 'Freigabe beenden' }).waitFor();
+    await page.getByRole('button', { name: 'Freigabe beenden' }).first().waitFor();
+    await page.getByText('Dein Live-Standort wird geteilt.').waitFor();
     // Der Link trägt nur den Leseschlüssel, abgeleitet wie in shareRoom().
     const own = await page.evaluate(() => JSON.parse(localStorage['eg.active']).share);
-    const secret = createHash('sha256').update(`follow:${own}`).digest().subarray(0, 18).toString('base64url');
+    const sha = (x) => createHash('sha256').update(x).digest();
+    const secret = `${sha(`follow:${own}`).subarray(0, 18).toString('base64url')}w-${sha(sha(`write:${own}`).toString('base64url')).toString('base64url')}`;
     const friend = await ctx.newPage();
     await friend.goto(`${base}#folge=${secret}`);
     await friend.locator('.now strong', { hasText: 'Neustadt' }).waitFor();
@@ -141,6 +143,16 @@ const tests = {
     await friend.reload();
     await friend.goto(`${base}?neu#folge=${secret}`);
     await friend.getByText('Diese Freigabe ist beendet.').waitFor();
+    // Vergessene Fahrt: Die Freigabe endet von selbst, auch nach einem Neustart der App.
+    await page.locator('.commute, .boards').first().waitFor();
+    await search(page, 'nach Albertplatz');
+    await page.locator('.card').first().click();
+    await page.getByRole('button', { name: 'Fahrt begleiten' }).click();
+    await page.getByRole('button', { name: 'Standort teilen' }).click();
+    await page.getByText('Dein Live-Standort wird geteilt.').waitFor();
+    await page.evaluate(() => { const a = JSON.parse(localStorage['eg.active']); a.route.end = Date.now() - 11 * 60000; localStorage['eg.active'] = JSON.stringify(a); });
+    await page.reload();
+    await page.waitForFunction(() => !JSON.parse(localStorage['eg.active']).share && !JSON.parse(localStorage['eg.stale']).length, undefined, { timeout: 45000 });
     return errors;
   },
   async 'Zwischenhalt, Rad zur Haltestelle, Radroute'() {
@@ -185,6 +197,16 @@ const tests = {
     const secret = await a.page.evaluate(() => JSON.parse(localStorage['eg.circle']).secret);
     await b.page.goto(`${base}?b#kreis=${secret}`);
     await b.page.locator('.plain li', { hasText: 'Ada' }).waitFor();
+    // Nach dem Erneuern sieht nur noch jemand mit dem neuen Link die Einträge.
+    await a.page.getByRole('button', { name: 'Link erneuern' }).click();
+    await a.page.waitForFunction((x) => { const c = JSON.parse(localStorage['eg.circle']); return c.secret && c.secret !== x && !JSON.parse(localStorage['eg.stale']).length; }, secret);
+    await b.page.reload();
+    await b.page.getByRole('button', { name: 'Ich', exact: true }).click();
+    await b.page.locator('.plain li', { hasText: 'Jemand' }).waitFor();
+    assert.equal(await b.page.locator('.plain li', { hasText: 'Ada' }).count(), 0);
+    const old = await a.page.locator('code').textContent();
+    await a.page.getByRole('button', { name: 'Neuen Code erzeugen' }).click();
+    await a.page.waitForFunction((x) => document.querySelector('code')?.textContent !== x, old);
     await shot(a.page, 'ich');
     return [...a.errors, ...b.errors];
   },

@@ -79,7 +79,7 @@ export async function meetingPoints(a: Place, b: Place, time: number) {
 }
 
 const stamp = (ms: number) => new Date(ms).toISOString().replace(/[-:]|\.\d+/g, '');
-const esc = (s: string) => s.replace(/[\\;,]/g, '\\$&').replace(/\n/g, '\\n');
+const esc = (s: string) => s.replace(/[\\;,]/g, '\\$&').replace(/\r\n?|\n/g, '\\n');
 export function calendar(r: Route, from: string, to: string, text: string): string {
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Elbgleis//DE', 'BEGIN:VEVENT', `UID:${stamp(r.start)}-${stamp(r.end)}@elbgleis`, `DTSTAMP:${stamp(Date.now())}`,
     `DTSTART:${stamp(r.start)}`, `DTEND:${stamp(r.end)}`, `SUMMARY:${esc(`${from} → ${to}`)}`, `DESCRIPTION:${esc(text)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Losgehen', 'TRIGGER:-PT10M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
