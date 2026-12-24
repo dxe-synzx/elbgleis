@@ -46,5 +46,6 @@ appId: app.elbgleis
     commands:
       - swipe: { start: "67%, 95%", end: "67%, 95%", duration: 1000 }
 - tapOn: "Zur Arbeit"
-- extendedWaitUntil: { visible: "Deine Orte", timeout: 40000 }
+# Vom Home-Bildschirm startet die App in der Sprache des Geräts, im Simulator oft Englisch.
+- extendedWaitUntil: { visible: "Deine Orte|Your places", timeout: 40000 }
 - takeScreenshot: 6-schnellaktion
