@@ -45,8 +45,8 @@ jobs:
   ios:
     if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
-    timeout-minutes: 40
-    env: { MAESTRO_CLI_NO_ANALYTICS: "1", MAESTRO_DRIVER_STARTUP_TIMEOUT: "180000" }
+    timeout-minutes: 60
+    env: { MAESTRO_CLI_NO_ANALYTICS: "1", MAESTRO_DRIVER_STARTUP_TIMEOUT: "360000" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

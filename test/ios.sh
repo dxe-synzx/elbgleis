@@ -34,6 +34,12 @@ for kind in iPhone iPad; do
   if ! limit 840 maestro --device "$dev" test -e KIND="$kind" --test-output-dir "shots/$kind" test/ios.yaml; then
     fail=1; say "$kind: sichtbare Texte"
     limit 90 maestro --device "$dev" hierarchy 2>/dev/null | grep -oE '"(text|accessibilityText|hintText)" *: *"[^"]+"' | sort -u | head -80
+  else
+    # Vom Home-Bildschirm startet die App in der Sprache des Geräts, im Simulator oft Englisch.
+    sleep 20
+    limit 400 maestro --device "$dev" hierarchy > "shots/$kind-schnellaktion.txt" 2>&1
+    if grep -qE '"(Deine Orte|Your places)"' "shots/$kind-schnellaktion.txt"; then say "$kind: Schnellaktion öffnet die eigenen Orte"
+    else fail=1; say "$kind: Schnellaktion öffnet die eigenen Orte nicht"; fi
   fi
   limit 30 xcrun simctl io "$dev" screenshot "shots/$kind-9-ende.png"
   limit 40 xcrun simctl spawn "$dev" log show --last 5m --style compact --predicate 'process == "App"' > "shots/$kind.log"

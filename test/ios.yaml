@@ -46,6 +46,4 @@ appId: app.elbgleis
     commands:
       - swipe: { start: "67%, 95%", end: "67%, 95%", duration: 1000 }
 - tapOn: "Zur Arbeit"
-# Vom Home-Bildschirm startet die App in der Sprache des Geräts, im Simulator oft Englisch.
-- extendedWaitUntil: { visible: "Deine Orte|Your places", timeout: 40000 }
-- takeScreenshot: 6-schnellaktion
+# Ob die App dann „Deine Orte“ zeigt, prüft ios.sh: Solange Maestro hier wartet und den Home-Bildschirm abfragt, startet iOS sie nicht.
