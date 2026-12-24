@@ -45,6 +45,7 @@ jobs:
   ios:
     if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
+    strategy: { fail-fast: false, matrix: { geraet: [iPhone, iPad] } }
     timeout-minutes: 60
     env: { MAESTRO_CLI_NO_ANALYTICS: "1", MAESTRO_DRIVER_STARTUP_TIMEOUT: "360000" }
     steps:
@@ -66,6 +67,7 @@ jobs:
           unzip -q maestro.zip -d "$HOME"
           echo "$HOME/maestro/bin" >> "$GITHUB_PATH"
       - run: bash test/ios.sh
+        env: { GERAET: "${{ matrix.geraet }}" }
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: ios, path: "shots" }
+        with: { name: "ios-${{ matrix.geraet }}", path: "shots" }

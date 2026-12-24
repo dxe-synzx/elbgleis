@@ -8,12 +8,16 @@ say() { echo "[$(date +%H:%M:%S)] $*"; }
 # macOS hat kein `timeout`.
 limit() { local s=$1; shift; perl -e 'alarm shift; exec @ARGV' "$s" "$@"; }
 xcrun simctl list devices available > shots/geraete.txt
-for kind in iPhone iPad; do
+for kind in ${GERAET:-iPhone iPad}; do
   # Das normale iPad startet deutlich schneller als das 13-Zoll-Modell.
   dev=$( (grep -E "^ +$kind \(A" shots/geraete.txt; grep -E "^ +$kind" shots/geraete.txt) | head -1 | grep -oE '[0-9A-F-]{36}')
-  say "$kind $dev: hochfahren"
-  limit 60 xcrun simctl boot "$dev"
-  limit 300 xcrun simctl bootstatus "$dev" | grep -v "Status=\|Waiting\|Reason\|Elapsed" || true
+  boot() {
+    say "$kind $dev: hochfahren"
+    limit 60 xcrun simctl boot "$dev"
+    limit 300 xcrun simctl bootstatus "$dev" | grep -v "Status=\|Waiting\|Reason\|Elapsed" || true
+  }
+  bedienen() { limit 840 maestro --device "$dev" test -e KIND="$kind" --test-output-dir "shots/$kind" test/ios.yaml 2>&1 | tee "shots/$kind-maestro.txt"; }
+  boot
   # WebKit nimmt für Datumsfelder die Sprache des Geräts.
   limit 20 xcrun simctl spawn "$dev" defaults write -g AppleLanguages -array de
   limit 20 xcrun simctl spawn "$dev" defaults write -g AppleLocale de_DE
@@ -32,7 +36,16 @@ for kind in iPhone iPad; do
   sleep 15
   limit 30 xcrun simctl io "$dev" screenshot "shots/$kind-0-gestartet.png"
   say "$kind: bedienen"
-  if ! limit 840 maestro --device "$dev" test -e KIND="$kind" --test-output-dir "shots/$kind" test/ios.yaml; then
+  bedienen; ok=$?
+  # Ein träger Simulator lässt Maestro manchmal gar nicht starten. Nur dann ein zweiter Versuch, echte Fehler bleiben Fehler.
+  if [ $ok != 0 ] && grep -q "driver not ready" "shots/$kind-maestro.txt"; then
+    say "$kind: Maestro startet nicht, Simulator neu starten"
+    limit 60 xcrun simctl shutdown "$dev"
+    boot
+    limit 30 xcrun simctl location "$dev" set 51.05084,13.73352
+    bedienen; ok=$?
+  fi
+  if [ $ok != 0 ]; then
     fail=1; say "$kind: sichtbare Texte"
     limit 90 maestro --device "$dev" hierarchy 2>/dev/null | grep -oE '"(text|accessibilityText|hintText)" *: *"[^"]+"' | sort -u | head -80
   else
