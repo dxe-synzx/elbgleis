@@ -27,7 +27,8 @@ for kind in iPhone iPad; do
   limit 30 xcrun simctl privacy "$dev" grant location "$id"
   limit 30 xcrun simctl location "$dev" set 51.05084,13.73352
   say "$kind: App starten"
-  limit 60 xcrun simctl launch "$dev" "$id" -AppleLanguages '(de)' -AppleLocale de_DE || fail=1
+  # Nur zum Aufwärmen, auf dem frischen iPad dauert das oft länger. Ob die App wirklich startet, prüft gleich Maestro.
+  limit 180 xcrun simctl launch "$dev" "$id" -AppleLanguages '(de)' -AppleLocale de_DE || say "$kind: erster Start dauert zu lange, weiter mit Maestro"
   sleep 15
   limit 30 xcrun simctl io "$dev" screenshot "shots/$kind-0-gestartet.png"
   say "$kind: bedienen"
