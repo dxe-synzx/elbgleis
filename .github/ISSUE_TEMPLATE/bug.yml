@@ -4,4 +4,4 @@ labels: [bug]
 body:
   - { type: textarea, id: what, attributes: { label: "What happened? / Was ist passiert?", description: "Steps, stop or line, and what you expected. Please hide private places in screenshots." }, validations: { required: true } }
   - { type: dropdown, id: platform, attributes: { label: "Platform / Gerät", options: [Web, Android, iPhone, iPad, Windows, macOS, Linux] }, validations: { required: true } }
-  - { type: input, id: version, attributes: { label: "System and app version / Version", placeholder: "iOS 27.2, Elbgleis 0.2.0" } }
+  - { type: input, id: version, attributes: { label: "System and app version / Version", placeholder: "iOS 27.2, Elbgleis 0.2.1" } }
