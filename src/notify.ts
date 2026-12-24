@@ -116,6 +116,8 @@ export async function setPush(on: boolean) {
   }
   pushOn.value = { ...pushOn.value, on };
 }
+// Der Server löscht Einträge, die sich lange nicht melden. Erst nach einer Minute, damit laufende Alarme schon wieder geplant sind.
+setTimeout(() => { if (pushOn.value.on) void savePush().catch(() => {}); }, 60000);
 let known = favs.value.lines;
 favs.subscribe((f) => {
   if (f.lines === known) return;

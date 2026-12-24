@@ -91,6 +91,7 @@ Departures and trips come straight from the transit network. The small server in
 | Variable | Effect |
 |---|---|
 | `VAPID_SUBJECT` | `mailto:` address of the operator. Without it, web push is off |
+| `TRUST_PROXY=1` | Set it only behind your own reverse proxy: the rate limit then uses the last `X-Forwarded-For` address |
 | `DB_FILE`, `PORT` | Location of the SQLite file, port |
 | `VITE_API` (at build time) | Public server address, needed for Android, iOS and desktop |
 

@@ -25,10 +25,11 @@ export async function request(path: string, init?: RequestInit): Promise<any> {
 export interface Entry<T> { member: string; updated: number; value: T }
 
 export class Room<T> {
-  constructor(readonly secret: string, private base: typeof request = request) {}
+  constructor(readonly secret: string, private base: typeof request = request, private own?: string) {}
   private async keys() {
     const [id, token, raw] = await Promise.all(['room', 'token', 'key'].map((u) => derive(this.secret, u)));
-    return { id: b64(id), headers: { 'x-token': b64(token), 'content-type': 'application/json' }, key: await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']) };
+    const write = this.own && { 'x-write': b64(await derive(this.own, 'write')) };
+    return { id: b64(id), headers: { 'x-token': b64(token), 'content-type': 'application/json', ...write }, key: await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']) };
   }
   async put(member: string, value: T, ttl: number) {
     const { id, headers, key } = await this.keys();
@@ -49,4 +50,9 @@ export class Room<T> {
     const { id, headers } = await this.keys();
     await this.base(`room/${id}${member ? `/${member}` : ''}`, { method: 'DELETE', headers });
   }
+}
+
+/** Raum einer geteilten Fahrt. Der Link enthält nur `secret`, daraus lässt sich der eigene Schlüssel zum Schreiben nicht berechnen. */
+export async function shareRoom<T>(own: string, base = request) {
+  return new Room<T>(b64((await derive(own, 'follow')).slice(0, 18)), base, own);
 }

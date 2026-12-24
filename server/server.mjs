@@ -8,13 +8,13 @@ import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import * as webpush from 'web-push';
 
-const ID = /^[\w-]{8,64}$/, DAY = 86400000, MAX_BODY = 256 * 1024;
+const ID = /^[\w-]{8,64}$/, DAY = 86400000, MAX_BODY = 256 * 1024, MAX_BYTES = 2 * 1024 ** 3;
 const DIST = fileURLToPath(new URL('../dist', import.meta.url));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.woff': 'font/woff', '.webmanifest': 'application/manifest+json' };
 const sha = (s) => createHash('sha256').update(s).digest();
 class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
 
-export function createApp({ file = ':memory:', push = webpush, fetchChanges = loadChanges, now = Date.now } = {}) {
+export function createApp({ file = ':memory:', push = webpush, fetchChanges = loadChanges, now = Date.now, trustProxy = process.env.TRUST_PROXY === '1', max = 10000 } = {}) {
   const db = new DatabaseSync(file);
   db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;
     CREATE TABLE IF NOT EXISTS room(id TEXT PRIMARY KEY, token BLOB NOT NULL);
@@ -24,6 +24,11 @@ export function createApp({ file = ':memory:', push = webpush, fetchChanges = lo
     CREATE TABLE IF NOT EXISTS seen(id TEXT PRIMARY KEY);
     CREATE TABLE IF NOT EXISTS vapid(pub TEXT NOT NULL, priv TEXT NOT NULL);`);
   const q = (sql) => db.prepare(sql);
+  // Datenbanken aus Version 0.2.0 kennen diese Spalten noch nicht.
+  const has = (table, column) => q('SELECT 1 FROM pragma_table_info(?) WHERE name=?').get(table, column);
+  if (!has('room', 'writer')) db.exec('ALTER TABLE room ADD COLUMN writer BLOB');
+  if (!has('sub', 'updated')) { db.exec('ALTER TABLE sub ADD COLUMN updated INTEGER NOT NULL DEFAULT 0'); q('UPDATE sub SET updated=?').run(now()); }
+  db.exec(`PRAGMA max_page_count=${Math.floor(MAX_BYTES / q('PRAGMA page_size').get().page_size)}`);
   if (!q('SELECT 1 FROM vapid').get()) {
     const k = webpush.generateVAPIDKeys();
     q('INSERT INTO vapid VALUES(?,?)').run(k.publicKey, k.privateKey);
@@ -39,33 +44,41 @@ export function createApp({ file = ':memory:', push = webpush, fetchChanges = lo
     if (n > 240) throw new HttpError(429, 'Zu viele Anfragen');
   }
 
-  function openRoom(id, token, create) {
-    if (!ID.test(id) || !ID.test(token ?? '')) throw new HttpError(400, 'Ungültiger Raum');
-    const row = q('SELECT token FROM room WHERE id=?').get(id);
-    if (row) { if (!timingSafeEqual(row.token, sha(token))) throw new HttpError(403, 'Kein Zugriff'); return true; }
-    if (create) q('INSERT INTO room VALUES(?,?)').run(id, sha(token));
+  /** Schützt die Festplatte: Ab der Obergrenze werden nur noch bestehende Einträge geändert. */
+  function checkSpace(table) {
+    if (q(`SELECT count(*) n FROM ${table}`).get().n >= max) throw new HttpError(507, 'Der Server ist voll');
+  }
+
+  /** Räume mit Schreibschlüssel (geteilte Fahrten) darf jeder mit dem Link lesen, aber nur der Ersteller ändern. */
+  function openRoom(id, { 'x-token': token, 'x-write': write }, change, create) {
+    if (!ID.test(id) || !ID.test(token ?? '') || !ID.test(write ?? token)) throw new HttpError(400, 'Ungültiger Raum');
+    const row = q('SELECT token, writer FROM room WHERE id=?').get(id);
+    if (row) {
+      if (!timingSafeEqual(row.token, sha(token)) || (change && row.writer && !timingSafeEqual(row.writer, sha(write ?? '')))) throw new HttpError(403, 'Kein Zugriff');
+      return true;
+    }
+    if (create) { checkSpace('room'); q('INSERT INTO room(id, token, writer) VALUES(?,?,?)').run(id, sha(token), write ? sha(write) : null); }
     return create;
   }
 
   async function api(req, url) {
     const [, , kind, a, b] = url.pathname.split('/');
-    const token = req.headers['x-token'];
     if (kind === 'room') {
       if (req.method === 'GET') {
-        if (!openRoom(a, token, false)) return [];
+        if (!openRoom(a, req.headers, false, false)) return [];
         return q('SELECT member, data, updated FROM entry WHERE room=? AND expires>?').all(a, now());
       }
       if (req.method === 'PUT' && ID.test(b ?? '')) {
         const { data, ttl } = await body(req);
         if (typeof data !== 'string' || !(ttl > 0)) throw new HttpError(400, 'Daten fehlen');
-        openRoom(a, token, true);
+        openRoom(a, req.headers, true, true);
         if (q('SELECT count(*) n FROM entry WHERE room=? AND member<>?').get(a, b).n >= 20) throw new HttpError(409, 'Raum ist voll');
         q('INSERT INTO entry VALUES(?,?,?,?,?) ON CONFLICT DO UPDATE SET data=excluded.data, updated=excluded.updated, expires=excluded.expires')
           .run(a, b, data, now(), now() + Math.min(ttl, 365 * DAY));
         return { ok: true };
       }
       if (req.method === 'DELETE') {
-        if (!openRoom(a, token, false)) return { ok: true };
+        if (!openRoom(a, req.headers, true, false)) return { ok: true };
         if (b) q('DELETE FROM entry WHERE room=? AND member=?').run(a, b);
         else q('DELETE FROM room WHERE id=?').run(a);
         return { ok: true };
@@ -78,7 +91,8 @@ export function createApp({ file = ':memory:', push = webpush, fetchChanges = lo
         const { subscription, lines = [], alarms = [] } = await body(req);
         if (!allowedPush(subscription?.endpoint)) throw new HttpError(400, 'Unbekannter Push-Dienst');
         if (!Array.isArray(lines) || !Array.isArray(alarms) || lines.length > 50 || alarms.length > 20) throw new HttpError(400, 'Zu viele Einträge');
-        q('INSERT INTO sub VALUES(?,?,?) ON CONFLICT DO UPDATE SET endpoint=excluded.endpoint, lines=excluded.lines').run(a, JSON.stringify(subscription), JSON.stringify(lines.map(String)));
+        if (!q('SELECT 1 FROM sub WHERE id=?').get(a)) checkSpace('sub');
+        q('INSERT INTO sub(id, endpoint, lines, updated) VALUES(?,?,?,?) ON CONFLICT DO UPDATE SET endpoint=excluded.endpoint, lines=excluded.lines, updated=excluded.updated').run(a, JSON.stringify(subscription), JSON.stringify(lines.map(String)), now());
         q('DELETE FROM alarm WHERE sub=?').run(a);
         for (const x of alarms) if (x.at > now() && x.at < now() + 2 * DAY) q('INSERT INTO alarm VALUES(?,?,?,?)').run(a, x.at, String(x.title).slice(0, 200), String(x.body).slice(0, 400));
         return { ok: true };
@@ -122,19 +136,24 @@ export function createApp({ file = ':memory:', push = webpush, fetchChanges = lo
   function cleanup() {
     q('DELETE FROM entry WHERE expires<=?').run(now());
     q('DELETE FROM room WHERE id NOT IN (SELECT room FROM entry)').run();
+    // Die App erneuert ihren Eintrag bei jeder Nutzung.
+    q('DELETE FROM sub WHERE updated<=?').run(now() - 180 * DAY);
   }
 
   const server = createServer(async (req, res) => {
-    const url = new URL(req.url, 'http://x');
     try {
+      // Außerhalb von try würde eine kaputte Adresse wie „//“ den ganzen Server beenden.
+      const url = URL.parse(req.url, 'http://x');
+      if (!url) throw new HttpError(400, 'Ungültige Adresse');
       if (url.pathname.startsWith('/api/')) {
         // Native Apps rufen von einem anderen Ursprung aus auf. Es gibt keine Cookies, daher ist * unkritisch.
         res.setHeader('Access-Control-Allow-Origin', '*');
-        res.setHeader('Access-Control-Allow-Headers', 'content-type,x-token');
+        res.setHeader('Access-Control-Allow-Headers', 'content-type,x-token,x-write');
         res.setHeader('Access-Control-Allow-Methods', 'GET,PUT,DELETE');
         res.setHeader('Cache-Control', 'no-store');
         if (req.method === 'OPTIONS') return res.writeHead(204).end();
-        limit(req.socket.remoteAddress);
+        // Den letzten Eintrag hat der eigene Proxy angehängt, alles davor kann der Absender erfinden.
+        limit((trustProxy && req.headers['x-forwarded-for']?.split(',').at(-1).trim()) || req.socket.remoteAddress);
         const out = await api(req, url);
         return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(out));
       }

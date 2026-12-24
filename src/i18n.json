@@ -352,7 +352,8 @@
   "{x} Räder, {y} m": "{x} bikes, {y} m",
   "Losgehen": "Leave",
   "Impressum und Datenschutz": "Legal notice and privacy (German)",
-  "Alle Daten auf diesem Gerät endgültig löschen?": "Permanently delete all data on this device?"
+  "Alle Daten auf diesem Gerät endgültig löschen?": "Permanently delete all data on this device?",
+  "Auf diesem Gerät ist alles gelöscht. Der Server war nicht erreichbar, dort verfallen die restlichen Daten spätestens nach einem Jahr.": "Everything on this device is deleted. The server could not be reached; the remaining data there expires after one year at the latest."
  },
  "cs": {
   "Lege unter „Ich“ zuerst dein Zuhause fest.": "Nejdřív si v části „Já“ nastav domov.",
@@ -707,7 +708,8 @@
   "{x} Räder, {y} m": "{x} kol, {y} m",
   "Losgehen": "Odchod",
   "Impressum und Datenschutz": "Právní informace a soukromí (německy)",
-  "Alle Daten auf diesem Gerät endgültig löschen?": "Trvale smazat všechna data v tomto zařízení?"
+  "Alle Daten auf diesem Gerät endgültig löschen?": "Trvale smazat všechna data v tomto zařízení?",
+  "Auf diesem Gerät ist alles gelöscht. Der Server war nicht erreichbar, dort verfallen die restlichen Daten spätestens nach einem Jahr.": "V tomto zařízení je vše smazáno. Server nebyl dostupný, zbývající data tam vyprší nejpozději za rok."
  },
  "pl": {
   "Lege unter „Ich“ zuerst dein Zuhause fest.": "Najpierw ustaw dom w sekcji „Ja”.",
@@ -1062,7 +1064,8 @@
   "{x} Räder, {y} m": "{x} rowerów, {y} m",
   "Losgehen": "Wyjście",
   "Impressum und Datenschutz": "Nota prawna i prywatność (po niemiecku)",
-  "Alle Daten auf diesem Gerät endgültig löschen?": "Trwale usunąć wszystkie dane na tym urządzeniu?"
+  "Alle Daten auf diesem Gerät endgültig löschen?": "Trwale usunąć wszystkie dane na tym urządzeniu?",
+  "Auf diesem Gerät ist alles gelöscht. Der Server war nicht erreichbar, dort verfallen die restlichen Daten spätestens nach einem Jahr.": "Na tym urządzeniu wszystko usunięto. Serwer był nieosiągalny, pozostałe tam dane wygasną najpóźniej po roku."
  },
  "tr": {
   "Lege unter „Ich“ zuerst dein Zuhause fest.": "Önce “Ben” bölümünde evini belirle.",
@@ -1417,7 +1420,8 @@
   "{x} Räder, {y} m": "{x} bisiklet, {y} m",
   "Losgehen": "Çıkış",
   "Impressum und Datenschutz": "Künye ve gizlilik (Almanca)",
-  "Alle Daten auf diesem Gerät endgültig löschen?": "Bu cihazdaki tüm veriler kalıcı olarak silinsin mi?"
+  "Alle Daten auf diesem Gerät endgültig löschen?": "Bu cihazdaki tüm veriler kalıcı olarak silinsin mi?",
+  "Auf diesem Gerät ist alles gelöscht. Der Server war nicht erreichbar, dort verfallen die restlichen Daten spätestens nach einem Jahr.": "Bu cihazdaki her şey silindi. Sunucuya ulaşılamadı; oradaki kalan veriler en geç bir yıl sonra silinir."
  },
  "uk": {
   "Lege unter „Ich“ zuerst dein Zuhause fest.": "Спершу вкажи дім у розділі «Я».",
@@ -1772,7 +1776,8 @@
   "{x} Räder, {y} m": "{x} велосипедів, {y} м",
   "Losgehen": "Вихід",
   "Impressum und Datenschutz": "Правова інформація та приватність (німецькою)",
-  "Alle Daten auf diesem Gerät endgültig löschen?": "Остаточно видалити всі дані на цьому пристрої?"
+  "Alle Daten auf diesem Gerät endgültig löschen?": "Остаточно видалити всі дані на цьому пристрої?",
+  "Auf diesem Gerät ist alles gelöscht. Der Server war nicht erreichbar, dort verfallen die restlichen Daten spätestens nach einem Jahr.": "На цьому пристрої все видалено. Сервер був недоступний, решта даних там зникне щонайпізніше за рік."
  },
  "ar": {
   "Lege unter „Ich“ zuerst dein Zuhause fest.": "حدّد منزلك أولاً ضمن «أنا».",
@@ -2127,6 +2132,7 @@
   "{x} Räder, {y} m": "{x} دراجات، {y} م",
   "Losgehen": "الانطلاق",
   "Impressum und Datenschutz": "البيانات القانونية والخصوصية (بالألمانية)",
-  "Alle Daten auf diesem Gerät endgültig löschen?": "هل تريد حذف جميع البيانات على هذا الجهاز نهائيًا؟"
+  "Alle Daten auf diesem Gerät endgültig löschen?": "هل تريد حذف جميع البيانات على هذا الجهاز نهائيًا؟",
+  "Auf diesem Gerät ist alles gelöscht. Der Server war nicht erreichbar, dort verfallen die restlichen Daten spätestens nach einem Jahr.": "تم حذف كل شيء على هذا الجهاز. تعذّر الوصول إلى الخادم، وستنتهي صلاحية البيانات المتبقية هناك خلال سنة على الأكثر."
  }
 }

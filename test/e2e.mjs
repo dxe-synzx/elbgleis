@@ -2,6 +2,7 @@
 // Setzt `npm run build` voraus. Der Standort wird im Testbrowser auf den Postplatz gesetzt.
 import assert from 'node:assert/strict';
 import { execSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import { once } from 'node:events';
 import { chromium } from 'playwright-core';
@@ -24,6 +25,7 @@ async function session(options = {}) {
   page.on('requestfailed', (r) => failedRequests.push(`${r.url().slice(0, 110)} ${r.failure()?.errorText}`));
   page.on('response', (r) => { if (r.status() >= 400) failedRequests.push(`${r.status()} ${r.url().slice(0, 110)}`); });
   page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.text().includes('Content Security Policy')) errors.push(m.text()); });
   page.on('dialog', (d) => d.accept());
   page.setDefaultTimeout(20000);
   await page.goto(base);
@@ -126,7 +128,9 @@ const tests = {
     await page.locator('.now strong').waitFor();
     await page.getByRole('button', { name: 'Standort teilen' }).click();
     await page.getByRole('button', { name: 'Freigabe beenden' }).waitFor();
-    const secret = await page.evaluate(() => JSON.parse(localStorage['eg.active']).share);
+    // Der Link trägt nur den Leseschlüssel, abgeleitet wie in shareRoom().
+    const own = await page.evaluate(() => JSON.parse(localStorage['eg.active']).share);
+    const secret = createHash('sha256').update(`follow:${own}`).digest().subarray(0, 18).toString('base64url');
     const friend = await ctx.newPage();
     await friend.goto(`${base}#folge=${secret}`);
     await friend.locator('.now strong', { hasText: 'Neustadt' }).waitFor();
@@ -273,6 +277,27 @@ const tests = {
     await page.goto(`${base}web/index.html?x#rechtliches`);
     await page.getByRole('heading', { name: 'Impressum', exact: true }).waitFor();
     assert.deepEqual(calls, []);
+    return errors;
+  },
+  async 'Alles löschen: auch auf dem Server, und lokal selbst ohne Server'() {
+    const { ctx, page, errors } = await session();
+    const said = [], calls = [];
+    page.on('dialog', (d) => said.push(d.message()));
+    page.on('request', (r) => { if (r.method() === 'DELETE') calls.push(r.url()); });
+    const wipe = async () => {
+      await page.evaluate(() => { localStorage['eg.push'] = JSON.stringify({ id: 'geraet-test', on: true }); localStorage['eg.sync'] = JSON.stringify({ secret: 'A'.repeat(24) }); });
+      await page.reload();
+      await page.getByRole('button', { name: 'Ich', exact: true }).click();
+      await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Alles löschen' }).click()]);
+      assert.equal(await page.evaluate(() => JSON.parse(localStorage['eg.sync'] ?? '{}').secret), undefined);
+      assert.notEqual(await page.evaluate(() => JSON.parse(localStorage['eg.push'] ?? '{}').on), true);
+    };
+    await wipe();
+    assert.ok(calls.some((u) => u.endsWith('/api/push/geraet-test')) && calls.some((u) => u.includes('/api/room/')), calls.join());
+    assert.equal(said.length, 1, said.join());
+    await ctx.route('**/api/**', (r) => r.abort());
+    await wipe();
+    assert.match(said.at(-1), /Server war nicht erreichbar/);
     return errors;
   },
   async 'Nichts liegt unter der Statusleiste'() {

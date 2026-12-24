@@ -1,6 +1,6 @@
 import { effect, signal } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
-import { cloud, newSecret, Room, site } from './cloud';
+import { cloud, newSecret, Room, shareRoom, site } from './cloud';
 import type { LngLat } from './geo';
 import { t } from './i18n';
 import { alarms, liveState, retime, segments, updateLeg, vehiclePosition } from './live';
@@ -66,12 +66,12 @@ export async function publish() {
   if (!route) return;
   const s = liveState(route, Date.now());
   const info: Shared = { name: circle.value.name || t('Jemand'), to: to?.name ?? '', eta: route.end, pos: position.value, state: s.phase };
-  if (share) await new Room<Shared>(share).put('position', info, 2 * 3600000).catch(() => {});
+  if (share) await (await shareRoom<Shared>(share)).put('position', info, 2 * 3600000).catch(() => {});
 }
 
 async function finish() {
   const { route, from, to, saved, share } = active.value;
-  if (share) await new Room(share).remove().catch(() => say(t('Freigabe endet spätestens in 2 Stunden von selbst.')));
+  if (share) await (await shareRoom(share)).remove().catch(() => say(t('Freigabe endet spätestens in 2 Stunden von selbst.')));
   await resetAlarms();
   if (route && settings.value.history && Date.now() >= route.end - 120000) {
     const last = route.legs.filter(isRide).at(-1);
@@ -112,11 +112,11 @@ export function Live() {
   const replace = async (r: Route) => { await resetAlarms(); active.value = { ...active.value, route: r }; trips.value = {}; setAlt(undefined); void refreshLive(); };
   const startShare = async () => {
     if (!confirm(t('Dein Live-Standort wird verschlüsselt geteilt, bis du die Fahrt oder die Freigabe beendest, höchstens 2 Stunden nach der letzten Meldung. Jeder mit dem Link kann ihn sehen. Teilen?'))) return;
-    const secret = newSecret();
-    active.value = { ...active.value, share: secret };
+    const own = newSecret(), room = await shareRoom(own);
+    active.value = { ...active.value, share: own };
     await here().catch(() => {});
-    try { await new Room(secret).list(); await publish(); } catch { active.value = { ...active.value, share: undefined }; say(t('Der Server für Freigaben ist nicht erreichbar.')); return; }
-    const url = follow(secret);
+    try { await room.list(); await publish(); } catch { active.value = { ...active.value, share: undefined }; say(t('Der Server für Freigaben ist nicht erreichbar.')); return; }
+    const url = follow(room.secret);
     if (navigator.share) await navigator.share({ title: t('Meine Fahrt'), url }).catch(() => {}); else { await navigator.clipboard.writeText(url); say(t('Link kopiert')); }
   };
   const end = async () => { await finish(); go({ tab: 'home' }, true); };
@@ -138,7 +138,7 @@ export function Live() {
       {alt && <section><h2>{t('Weiter ab {x}', { x: alt.name })}</h2><Alternatives from={alt} to={to} onPick={replace} /></section>}
       {s.phase !== 'done' && <div class="actions">
         <button onClick={missed}>{t('Bahn verpasst')}</button>
-        {share ? <button class="on" onClick={async () => { await new Room(share).remove().catch(() => {}); active.value = { ...active.value, share: undefined }; say(t('Freigabe beendet')); }}><Icon name="share" />{t('Freigabe beenden')}</button> : cloud && <button onClick={startShare}><Icon name="share" />{t('Standort teilen')}</button>}
+        {share ? <button class="on" onClick={async () => { await (await shareRoom(share)).remove().catch(() => {}); active.value = { ...active.value, share: undefined }; say(t('Freigabe beendet')); }}><Icon name="share" />{t('Freigabe beenden')}</button> : cloud && <button onClick={startShare}><Icon name="share" />{t('Standort teilen')}</button>}
         <button onClick={() => { if (confirm(t('Fahrt beenden?'))) void end(); }}><Icon name="x" />{t('Beenden')}</button>
       </div>}
       <Legs route={route} live />

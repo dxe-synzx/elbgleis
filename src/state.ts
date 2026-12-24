@@ -4,7 +4,8 @@ import { effect, signal, type Signal } from '@preact/signals';
 import type { LngLat } from './geo';
 import type { Departure, Mode, Place, Route, TripQuery } from './provider';
 import { PRESETS, type Weights } from './rank';
-import { newId, newSecret, Room } from './cloud';
+import { t } from './i18n';
+import { newId, newSecret, request, Room, shareRoom } from './cloud';
 
 const all: Record<string, Signal<any>> = {};
 /** Signal, das im Browser gespeichert wird. Alle so angelegten Daten landen in Export und Löschung. */
@@ -124,11 +125,17 @@ if (typeof window !== 'undefined') window.addEventListener('popstate', (e) => { 
 export const exportData = () => JSON.stringify(Object.fromEntries(Object.entries(all).map(([k, s]) => [k, s.value])), null, 2);
 
 export async function wipe() {
-  if (sync.value.secret) await new Room(sync.value.secret).remove();
-  if (circle.value.secret) await new Room(circle.value.secret).remove(circle.value.me);
-  if (active.value.share) await new Room(active.value.share).remove();
+  const { share } = active.value, remote = await Promise.allSettled([
+    sync.value.secret && new Room(sync.value.secret).remove(),
+    circle.value.secret && new Room(circle.value.secret).remove(circle.value.me),
+    share && shareRoom(share).then((r) => r.remove()),
+    pushOn.value.on && request(`push/${pushOn.value.id}`, { method: 'DELETE' }),
+  ]);
+  // Auch ohne Server: Ohne Abo kommt auf diesem Gerät nichts mehr an.
+  if (pushOn.value.on) await navigator.serviceWorker?.getRegistration().then((r) => r?.pushManager.getSubscription()).then((p) => p?.unsubscribe()).catch(() => {});
   for (const k of Object.keys(localStorage)) if (k.startsWith('eg.')) localStorage.removeItem(k);
   if ('caches' in window) for (const k of await caches.keys()) await caches.delete(k);
+  if (remote.some((r) => r.status === 'rejected')) alert(t('Auf diesem Gerät ist alles gelöscht. Der Server war nicht erreichbar, dort verfallen die restlichen Daten spätestens nach einem Jahr.'));
   location.href = location.pathname;
 }
 
