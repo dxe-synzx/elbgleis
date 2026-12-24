@@ -35,7 +35,16 @@ appId: app.elbgleis
     when: { notVisible: "Elbgleis" }
     commands:
       - swipe: { direction: LEFT }
-- longPressOn: "Elbgleis"
+# longPressOn hält fest 3 Sekunden, dann wackeln die Symbole statt das Menü zu zeigen. Wischen ohne Weg drückt eine Sekunde.
+# Es nimmt nur feste Punkte: das Symbol auf der zweiten Seite (iPhone) und im Dock (iPad). Liegt es woanders, hier anpassen.
+- runFlow:
+    when: { true: "${KIND == 'iPhone'}" }
+    commands:
+      - swipe: { start: "61%, 25%", end: "61%, 25%", duration: 1000 }
+- runFlow:
+    when: { true: "${KIND == 'iPad'}" }
+    commands:
+      - swipe: { start: "67%, 95%", end: "67%, 95%", duration: 1000 }
 - tapOn: "Zur Arbeit"
 - extendedWaitUntil: { visible: "Deine Orte", timeout: 40000 }
 - takeScreenshot: 6-schnellaktion

@@ -31,7 +31,7 @@ for kind in iPhone iPad; do
   sleep 15
   limit 30 xcrun simctl io "$dev" screenshot "shots/$kind-0-gestartet.png"
   say "$kind: bedienen"
-  if ! limit 840 maestro --device "$dev" test --test-output-dir "shots/$kind" test/ios.yaml; then
+  if ! limit 840 maestro --device "$dev" test -e KIND="$kind" --test-output-dir "shots/$kind" test/ios.yaml; then
     fail=1; say "$kind: sichtbare Texte"
     limit 90 maestro --device "$dev" hierarchy 2>/dev/null | grep -oE '"(text|accessibilityText|hintText)" *: *"[^"]+"' | sort -u | head -80
   fi
