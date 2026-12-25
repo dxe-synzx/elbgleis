@@ -1,0 +1,25 @@
+name: Release
+# Baut zu jedem Tag die Windows-App in einen Entwurf. Die Android-App kommt von Hand dazu: Ihr Schlüssel liegt nicht auf GitHub.
+on: { push: { tags: ["v*"] } }
+permissions: { contents: read }
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions: { contents: write }
+    env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist
+      - run: |
+          test "$(node -p "require('./package.json').version")" = "${TAG#v}"
+          file="Elbgleis-${TAG#v}-Windows.exe"
+          mv "release/Elbgleis Setup ${TAG#v}.exe" "$file"
+          sha256sum "$file"
+          gh release create "$TAG" "$file" --verify-tag --draft --prerelease --title "Elbgleis ${TAG#v} (test version)" --notes "SHA-256: $(sha256sum "$file")"
+        env: { TAG: "${{ github.ref_name }}", GH_TOKEN: "${{ github.token }}" }
