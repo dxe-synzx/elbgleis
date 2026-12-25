@@ -1,7 +1,7 @@
 import type { Weights } from './rank';
 import { PRESETS } from './rank';
 
-export interface Intent { from?: string; to?: string; time?: number; arrive: boolean; preset?: keyof typeof PRESETS & string; last?: boolean }
+export interface Intent { from?: string; to?: string; via?: string; time?: number; arrive: boolean; preset?: keyof typeof PRESETS & string; last?: boolean }
 
 const PREFS: [RegExp, string][] = [
   [/(wenig|kaum|nicht (viel|weit)|ohne).{0,12}(lauf|geh|fu(ß|ss)weg)|kurze[rn]? fu(ß|ss)weg|less walking/i, 'Wenig laufen'],
@@ -79,12 +79,49 @@ function parseTime(text: string, now: number): number | undefined {
 }
 
 const WISH = 'barrierefrei|stufenlos|günstig|billig|bequem|schnell|direkt|pünktlich|zuverlässig|trocken|bei (?:regen|schnee|schlechtem)';
-const STOP = `(?=\\s+(?:um|gegen|bis|ab|in (?:\\d+|einer|anderthalb|eineinhalb|${N})|morgen|übermorgen|heute|(?:(?:am|nächsten|kommenden|diesen) )?(?:${DAYS.join('|')})|am (?:abend|nachmittag|mittag|vormittag)|abends|nachmittags|mittags|nachts|${WISH}|mit|ohne|möglichst|und|wenn|aber|von|vom|nach|zum|zur|zu erreichen|erreichen|fahren|komme|kommen|(?:${N}) uhr)${Z}|\\s+\\d{1,2}[:.]\\d{2}|[?!,.]*\\s*$|[?!,])`;
+const STOP = `(?=\\s+(?:um|gegen|bis|ab|in (?:\\d+|einer|anderthalb|eineinhalb|${N})|morgen|übermorgen|heute|(?:(?:am|nächsten|kommenden|diesen) )?(?:${DAYS.join('|')})|am (?:abend|nachmittag|mittag|vormittag)|abends|nachmittags|mittags|nachts|${WISH}|mit|ohne|möglichst|spätestens|und|wenn|aber|von|vom|über|nach|zum|zur|zu erreichen|erreichen|fahren|komme|kommen|(?:${N}) uhr)${Z}|\\s+\\d{1,2}[:.]\\d{2}|[?!,.]*\\s*$|[?!,])`;
 const clean = (s?: string) => s?.replace(/^(der|die|das|dem|den)\s+/i, '').trim() || undefined;
 
-/** Versteht deutsche Alltagssätze lokal auf dem Gerät: ohne KI-Dienst und ohne dass die Anfrage es verlässt. */
+const EN_NUM = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const EN_DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const EN_MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const H = '(\\d{1,2})', MON = `(${EN_MONTHS.join('|')})`;
+const half = (h: string, part: string) => (+h % 12) + (part.toLowerCase().startsWith('p') ? 12 : 0);
+/** Englische Wendungen und ihr deutsches Gegenstück; die Reihenfolge zählt. */
+const ENGLISH: [RegExp, string | ((...m: string[]) => string)][] = [
+  [new RegExp(`\\b(${EN_NUM.join('|')})\\b(?= (?:o'?clock|am|pm|min|hour|past|to )|$|[?!,.])|(?<=\\b(?:at|by|past|to|around|in) )(${EN_NUM.join('|')})\\b`, 'gi'), (w) => String(EN_NUM.indexOf(w.toLowerCase()) + 1)],
+  // „8 pm“, „8:30 a.m.“
+  [new RegExp(`\\b${H}(?:[:.](\\d{2}))? ?([ap])\\.?m\\b\\.?`, 'gi'), (_, h, m, p) => `${half(h, p)}:${m ?? '00'}`],
+  [new RegExp(`\\bhalf past ${H}\\b`, 'gi'), (_, h) => `halb ${(+h % 12) + 1}`],
+  [new RegExp(`\\b(?:a )?(quarter|5|10|20|25) (past|to) ${H}\\b`, 'gi'), (_, n, way, h) => `${/quarter/i.test(n) ? 'viertel' : n} ${/past/i.test(way) ? 'nach' : 'vor'} ${h}`],
+  [/ ?\bo'?clock\b/gi, ' uhr'],
+  [/\bin half an hour\b/gi, 'in einer halben stunde'], [/\bin an hour\b/gi, 'in einer stunde'], [/\bin an hour and a half\b/gi, 'in anderthalb stunden'],
+  [/\bin (\d+) hours?\b/gi, 'in $1 stunden'], [/\bin (\d+) min\w*/gi, 'in $1 minuten'],
+  [/\b(?:the )?day after tomorrow\b/gi, 'übermorgen'], [/\btomorrow\b/gi, 'morgen'], [/\btonight\b/gi, 'heute abend'], [/\btoday\b/gi, 'heute'], [/\b(?:right )?now\b/gi, ' '],
+  [/\b(?:(?:in the|this) )?morning\b/gi, 'früh'], [/\b(?:(?:in the|this) )?afternoon\b/gi, 'nachmittag'], [/\b(?:(?:in the|this) )?evening\b/gi, 'abend'], [/\bat night\b/gi, 'nachts'],
+  [/\b(?:at )?(?:noon|midday)\b/gi, 'um 12:00'], [/\b(?:at )?midnight\b/gi, 'um mitternacht'],
+  [new RegExp(`\\b(?:on )?(next )?(${EN_DAYS.join('|')})\\b`, 'gi'), (_, next, d) => `${next ? 'nächsten' : 'am'} ${DAYS[EN_DAYS.indexOf(d.toLowerCase())]}`],
+  [new RegExp(`\\b(?:on )?(?:the )?${H}(?:st|nd|rd|th)? (?:of )?${MON}\\b`, 'gi'), (_, d, m) => `am ${d}. ${MONTHS[EN_MONTHS.indexOf(m.toLowerCase())]}`],
+  [new RegExp(`\\b(?:on )?${MON} (?:the )?${H}(?:st|nd|rd|th)?\\b(?!:)`, 'gi'), (_, m, d) => `am ${d}. ${MONTHS[EN_MONTHS.indexOf(m.toLowerCase())]}`],
+  [/\blast (tram|bus|train|connection|ride)\b/gi, 'letzte bahn'],
+  [/\b(?:few(?:er|est)? changes|no changes|without changing|direct(?:ly)?)\b/gi, 'ohne umsteigen'], [/\b(?:step[- ]free|(?:with a |by )?(?:wheelchair|stroller|pram))\b/gi, 'barrierefrei'],
+  // „I need to be at the zoo by 9“: Der Ort ist das Ziel, die Zeit die Ankunft.
+  [/\b(?:to )?be (?:at|in) (?:the )?(.+?)(?= (?:at|by|um|am|morgen|übermorgen|heute|viertel|halb)\b|[?!.]*$)(.*)$/gi, (_, place, rest) => `${rest} am ${place} sein`],
+  [/\b(?:need|have|want|like|going|got|trying) to (?:get|go|travel|come|be|arrive)?\b/gi, ' '],
+  [/\bby (?=\d|um|viertel|halb)/gi, 'spätestens um '], [/\b(?:at|around|after) (?=\d|viertel|halb)/gi, 'um '],
+  [/\bfrom home\b/gi, 'von zu hause'], [/\bfrom work\b/gi, 'von der arbeit'], [/\bto work\b/gi, 'zur arbeit'], [/\b(?:to |go |get )?(?:back )?home\b/gi, 'nach hause'],
+  [/\bvia (?:the )?/gi, 'über '], [/\bfrom (?:the )?/gi, 'von '], [/\bto (?:the )?/gi, 'nach '],
+  [/\b(?:main|central) (?:train )?station\b/gi, 'Hauptbahnhof'], [/\bairport\b/gi, 'Flughafen'], [/\bplease\b/gi, ' '],
+];
+/** Übersetzt englische Sätze in die deutsche Form, die der Rest versteht. Deutsche Sätze und Ortsnamen bleiben, wie sie sind. */
+function german(text: string): string {
+  if (!/\b(to|from|home|last (tram|bus|train)|be (at|in)|tomorrow|tonight)\b/i.test(text) || /(?<![\wäöüß])(nach|zum|zur|von|vom|um|ab|bis|ich|wie|über|morgen|übermorgen|heute)(?![\wäöüß])/i.test(text)) return text;
+  return ENGLISH.reduce((s, [re, to]) => s.replace(re, to as string), text.trim()).replace(/\s+/g, ' ').trim();
+}
+
+/** Versteht deutsche und englische Alltagssätze lokal auf dem Gerät: ohne KI-Dienst und ohne dass die Anfrage es verlässt. */
 export function parseIntent(text: string, now = Date.now()): Intent {
-  const s = ` ${text.trim()} `;
+  const s = ` ${german(text).trim()} `;
   // „Viertel nach acht“ ist kein Ziel „acht“: Zeitangaben für die Ortssuche durch einfache ersetzen.
   const p = s.replace(DATE, ' heute ').replace(SPOKEN, ' um 8 ').replace(/\s+/g, ' ').replace(/ am heute /i, ' heute ');
   const home = /\b(nach hause|heim(wärts)?|nachhause|zu ?hause (sein|ankommen))\b/i.test(p), work = /\b(zur arbeit|ins büro|(auf arbeit|im büro) sein)\b/i.test(p);
@@ -94,11 +131,12 @@ export function parseIntent(text: string, now = Date.now()): Intent {
     : clean(new RegExp(`\\s(?:zum|zur|nach|ins|in die|bis zum|bis zur|zu)\\s+(?!hause\\b|erreichen\\b|fuß)(.+?)${STOP}`, 'i').exec(p)?.[1]) ?? there;
   const rawFrom = clean(new RegExp(`\\s(?:von|vom|ab)\\s+(?!hier\\b|um\\b|heute\\b|morgen\\b|(?:${N})${Z})(.+?)${STOP}`, 'i').exec(p)?.[1]);
   const from = rawFrom && /^zu ?hause$/i.test(rawFrom) ? '@home' : rawFrom && /^(der )?arbeit$/i.test(rawFrom) ? '@work' : rawFrom;
+  const via = clean(new RegExp(`\\süber\\s+(.+?)${STOP}`, 'i').exec(p)?.[1]);
   const last = /\bletzte[rn]? (bahn|bus|verbindung|zug|fahrt)\b/i.test(s);
   // Ortsnamen sind keine Wünsche: „Schneeberg“ heißt nicht Schnee, „Heiligenborn“ nicht eilig.
-  const wish = [to, rawFrom].reduce<string>((x, place) => (place ? x.replace(place, ' ') : x), p);
+  const wish = [to, rawFrom, via].reduce<string>((x, place) => (place ? x.replace(place, ' ') : x), p);
   return {
-    to, from, last, time: parseTime(s, now),
+    to, from, via, last, time: parseTime(s, now),
     arrive: (!!there && to === there) || /\b(termin|ankomm\w*|ankunft|erreichen|da sein|dort sein|(hause|arbeit|büro) sein|spätestens|bis (um )?(\d+|halb|viertel)|losgehen|losmuss)\b/i.test(s),
     preset: PREFS.find(([re]) => re.test(wish))?.[1],
   };
@@ -106,5 +144,6 @@ export function parseIntent(text: string, now = Date.now()): Intent {
 
 /** Ziel und Zeit in einem Satz, z. B. „morgen um 8 zum Hauptbahnhof“. Ortsvorschläge würden die Zeit verlieren. */
 export const timed = (text: string) => { const i = parseIntent(text); return !!i.to && !!i.time; };
-export const isSentence = (text: string) => /\s/.test(text.trim()) && (timed(text) || /\b(wie|wann|ich|zeig\w*|welche\w*|möglichst|meine?|von .+ (nach|zu[mr]?)|nach hause|zur arbeit|letzte\w*)\b|^\s*(nach|zu[mr]?|ab|von)\s/i.test(text));
+export const isSentence = (text: string) => /\s/.test(text.trim()) && (timed(text) || SENTENCE.test(text) || (german(text) !== text && !!parseIntent(text).to));
+const SENTENCE = /\b(wie|wann|ich|zeig\w*|welche\w*|möglichst|meine?|von .+ (nach|zu[mr]?)|nach hause|zur arbeit|letzte\w*)\b|^\s*(nach|zu[mr]?|ab|von)\s/i;
 export type { Weights };

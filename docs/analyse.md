@@ -28,7 +28,7 @@ Nutzen, Machbarkeit und Daten von 1 bis 5 (5 = am besten), Aufwand in S/M/L.
 
 | Funktion | Nutzen | Machbar | Daten | Aufwand | Stand |
 |---|---|---|---|---|---|
-| Ganze Sätze im Suchfeld, lokal ausgewertet (Deutsch) | 5 | 5 | 5 | M | fertig |
+| Ganze Sätze im Suchfeld, lokal ausgewertet (Deutsch, Englisch) | 5 | 5 | 5 | M | fertig |
 | Bewertung nach 9 Profilen plus eigener Gewichtung | 5 | 5 | 5 | M | fertig |
 | Anschlusswahrscheinlichkeit (Schätzung) | 5 | 4 | 4 | M | fertig |
 | Plan B je Umstieg (nächste Fahrten) | 5 | 5 | 5 | S | fertig |

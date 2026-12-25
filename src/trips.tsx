@@ -4,11 +4,11 @@ import { distance } from './geo';
 import { ask } from './home';
 import { t } from './i18n';
 import { scene } from './map';
-import { calendar, download, meetingPoints, plan, type Plan } from './plan';
+import { calendar, download, meetingPoints, plan, refreshRoute, type Plan } from './plan';
 import type { Leg, Place, Route } from './provider';
 import { cost, isCancelled, isRide, legEnd, legStart, PRESETS, rank, reliability, transfers, walkMinutes } from './rank';
 import { active, endShare, activeWeights, experience, favs, go, now, pinned, position, remember, say, set, setFavs, settings, usualDelay, type View } from './state';
-import { Crowd, day, Delay, Empty, Icon, Line, Loading, mins, MODE, money, PlaceInput, Problem, time, Title } from './ui';
+import { Crowd, day, Delay, Empty, Icon, Line, Loading, mins, MODE, money, PlaceInput, Problem, time, Title, usePoll } from './ui';
 
 const local = (ms: number) => { const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
 export const showRoute = (r: Route, extra: typeof scene.value.points = [], fit = r.id + (extra.length ? '+' : '')) => {
@@ -87,11 +87,11 @@ function explain(p: Plan): string {
 }
 
 export function Trips({ init }: { init: Extract<View, { tab: 'trips' }> }) {
-  const [from, setFrom] = useState(init.from), [to, setTo] = useState(init.to), [via, setVia] = useState<Place>(), [stay, setStay] = useState(15);
-  const [when, setWhen] = useState(init.time), [arrive, setArrive] = useState(!!init.arrive), [bike, setBike] = useState(false), [more, setMore] = useState(false);
-  const [result, setResult] = useState<Plan>(), [error, setError] = useState<unknown>(), [busy, setBusy] = useState(false), [note, setNote] = useState(init.note), [text, setText] = useState('');
+  const [from, setFrom] = useState(init.from), [to, setTo] = useState(init.to), [via, setVia] = useState(init.via), [stay, setStay] = useState(15);
+  const [when, setWhen] = useState(init.time), [arrive, setArrive] = useState(!!init.arrive), [bike, setBike] = useState(false), [more, setMore] = useState(!!init.via);
+  const [result, setResult] = useState<Plan & { byTime?: boolean }>(), [error, setError] = useState<unknown>(), [busy, setBusy] = useState(false), [note, setNote] = useState(init.note), [text, setText] = useState('');
   const run = useRef(0), w = activeWeights(), s = settings.value;
-  useEffect(() => { setFrom(init.from); setTo(init.to); setWhen(init.time); setArrive(!!init.arrive); setNote(init.note); }, [init]);
+  useEffect(() => { setFrom(init.from); setTo(init.to); setVia(init.via); if (init.via) setMore(true); setWhen(init.time); setArrive(!!init.arrive); setNote(init.note); }, [init]);
 
   const search = async () => {
     if (!from || !to) return;
@@ -107,21 +107,35 @@ export function Trips({ init }: { init: Extract<View, { tab: 'trips' }> }) {
     if (n === run.current) setBusy(false);
   };
   useEffect(() => { void search(); }, [from?.id, to?.id, via?.id, stay, when, arrive, bike, s.maxChanges, s.speed, s.stepFree, s.modes.join()]);
-  useEffect(() => { if (result) setResult({ ...result, routes: rank(result.routes, w, result.context) }); }, [s.preset, JSON.stringify(s.weights)]);
+  useEffect(() => { if (result) setResult({ ...result, byTime: false, routes: rank(result.routes, w, result.context) }); }, [s.preset, JSON.stringify(s.weights)]);
+
+  // Verspätungen ändern sich, während man die Liste liest. Zwischenhalt und Rad lösen viele Anfragen aus und bleiben deshalb stehen.
+  usePoll(() => {
+    if (!result || !from || !to || busy || via || bike || (when ?? 0) > Date.now() + 90 * 60000) return;
+    const n = run.current;
+    void plan(from, to, when ?? Date.now(), arrive, activeWeights()).then((p) => {
+      if (n !== run.current) return;
+      setResult((old) => {
+        if (!old) return old;
+        const all = [...new Map([...old.routes, ...p.routes].map((r) => [r.id, r])).values()].filter((r) => when || r.start > Date.now() - 60000);
+        return { ...old, context: p.context, routes: old.byTime ? all.sort((a, b) => a.start - b.start) : rank(all, activeWeights(), p.context) };
+      });
+    }).catch(() => {});
+  }, 60, [!result, from?.id, to?.id, via?.id, when, arrive, bike]);
 
   const extend = async (dir: 'earlier' | 'later') => {
     setBusy(true);
     try {
       const add = await result!.more!(dir), all = [...new Map([...result!.routes, ...add].map((r) => [r.id, r])).values()];
       if (all.length === result!.routes.length) say(t('Keine weiteren Verbindungen gefunden.'));
-      setResult({ ...result!, routes: all.sort((a, b) => a.start - b.start) });
+      setResult({ ...result!, byTime: true, routes: all.sort((a, b) => a.start - b.start) });
     } catch (e) { setError(e); }
     setBusy(false);
   };
   const open = (route: Route) => {
     // Zeitersparnis gegenüber dem ersten Vorschlag ohne eigene Bewertung (früheste Abfahrt).
     const usual = [...result!.routes].filter((r) => !isCancelled(r)).sort((a, b) => a.start - b.start)[0];
-    history.replaceState({ tab: 'trips', from, to, time: when, arrive }, '');
+    history.replaceState({ tab: 'trips', from, to, via, time: when, arrive }, '');
     go({ tab: 'route', route, from: from!, to: to!, saved: usual ? Math.max(0, (usual.end - route.end) / 60000) : 0 });
   };
   const tags = labels(result?.routes ?? []);
@@ -159,7 +173,7 @@ export function Trips({ init }: { init: Extract<View, { tab: 'trips' }> }) {
         <div class="cards">{result.routes.slice(0, settings.value.simple ? 3 : undefined).map((r) => <RouteCard key={r.id} route={r} tag={tags.get(r.id)} top={r === [...result.routes].sort((a, b) => cost(a, w, result.context) - cost(b, w, result.context))[0]} onOpen={() => open(r)} />)}</div>
         {result.more && <button class="center" disabled={busy} onClick={() => extend('later')}>{t('Später')}</button>}
         {distance(from.pos, to.pos) < 30000 && <button class="center" onClick={() => go({ tab: 'bike', from, to })}><Icon name="bike" />{t('Nur mit dem Rad')}</button>}
-        <form class="followup" onSubmit={(e) => { e.preventDefault(); if (text.trim()) void ask(text, { from, to, time: when, arrive }); setText(''); }}><label class="sr" for="follow">{t('Nachfragen')}</label><input id="follow" value={text} onInput={(e) => setText(e.currentTarget.value)} placeholder={t('Nachfragen, z. B. „möglichst wenig laufen“')} /><button>{t('Anwenden')}</button></form>
+        <form class="followup" onSubmit={(e) => { e.preventDefault(); if (text.trim()) void ask(text, { from, to, via, time: when, arrive }); setText(''); }}><label class="sr" for="follow">{t('Nachfragen')}</label><input id="follow" value={text} onInput={(e) => setText(e.currentTarget.value)} placeholder={t('Nachfragen, z. B. „möglichst wenig laufen“')} /><button>{t('Anwenden')}</button></form>
       </div>}
       {!from && !to && favs.value.trips.length > 0 && <section class="saved"><h2>{t('Gemerkte Strecken')}</h2>{favs.value.trips.map((x) => <button class="row" onClick={() => { setFrom(x.from); setTo(x.to); }}><b>{x.from.name} → {x.to.name}</b></button>)}</section>}
     </>
@@ -197,8 +211,9 @@ export function Legs({ route, live }: { route: Route; live?: boolean }) {
 }
 
 export function RouteView({ v }: { v: Extract<View, { tab: 'route' }> }) {
-  const { route: r, from, to } = v, title = `${from.name} → ${to.name}`;
+  const { from, to } = v, [r, setR] = useState(v.route), title = `${from.name} → ${to.name}`;
   useEffect(() => showRoute(r), [r.id]);
+  usePoll(() => { if (r.end > Date.now()) void refreshRoute(r).then((x) => setR(x.route)).catch(() => {}); }, 30, [r.id]);
   const known = r.legs.filter(isRide).map((l) => experience.value[l.line]).filter((e) => e?.[0] >= 5), pinnedNow = pinned.value.some((p) => p.route.id === r.id);
   const share = async () => { const text = `${title}\n${day(r.start)}\n${describe(r)}`; if (navigator.share) await navigator.share({ title, text }).catch(() => {}); else { await navigator.clipboard.writeText(text); say(t('Kopiert')); } };
   return (
@@ -206,6 +221,7 @@ export function RouteView({ v }: { v: Extract<View, { tab: 'route' }> }) {
       <Title>{to.name}</Title>
       <p class="lead"><strong><bdi>{time(r.start)}</bdi> – <bdi>{time(r.end)}</bdi></strong> {day(r.start)} · {mins((r.end - r.start) / 60000)}</p>
       <Ribbon route={r} />
+      {isCancelled(r) && <p class="notice bad" role="alert"><Icon name="alert" /><span>{t('Fahrt fällt aus')}</span></p>}
       <button class="primary wide" onClick={() => { void endShare(); active.value = { route: r, from, to, saved: v.saved ?? 0 }; go({ tab: 'live' }); }}><Icon name="route" />{t('Fahrt begleiten')}</button>
       <div class="actions">
         <button aria-pressed={pinnedNow} onClick={() => { pinned.value = pinnedNow ? pinned.value.filter((p) => p.route.id !== r.id) : [...pinned.value, { route: r, from, to }].slice(-10); }}><Icon name="star" />{pinnedNow ? t('Gemerkt') : t('Offline merken')}</button>

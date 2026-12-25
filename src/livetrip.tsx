@@ -3,10 +3,10 @@ import { useEffect, useState } from 'preact/hooks';
 import { cloud, followRoom, newSecret, shareLink, shareRoom, site } from './cloud';
 import { isLngLat, type LngLat } from './geo';
 import { t } from './i18n';
-import { alarms, liveState, retime, segments, updateLeg, vehiclePosition } from './live';
+import { alarms, liveState, segments, vehiclePosition } from './live';
 import { css, scene, type MapPoint } from './map';
 import { allow, android, askExact, banner, exactAllowed, resetAlarms, schedule } from './notify';
-import { context, query } from './plan';
+import { context, query, refreshRoute } from './plan';
 import type { Leg, Place, Route, Trip } from './provider';
 import { isCancelled, isRide, legEnd, legStart, rank, rideKm } from './rank';
 import { active, activeWeights, circle, endShare, forget, go, now, position, rides, say, settings } from './state';
@@ -28,13 +28,11 @@ const alarmText = (kind: 'leave' | 'change' | 'exit', leg: Leg, next?: Leg): [st
 export async function refreshLive() {
   const { route } = active.value;
   if (!route || Date.now() > route.end + 60000) return;
-  const updates = await Promise.allSettled(route.legs.map((l) => (isRide(l) && legEnd(l) > Date.now() - 60000 && legStart(l) < Date.now() + 90 * 60000 ? provider.trip(l.tripId, l.stops[0].id, l.stops[0].dep) : undefined)));
+  const { route: next, trips: fresh, complete } = await refreshRoute(route);
   if (active.value.route?.id !== route.id) return;
-  const fresh: Record<number, Trip> = {};
-  const legs = route.legs.map((l, i) => { const u = updates[i]; if (u.status !== 'fulfilled' || !u.value) return l; fresh[i] = u.value; return updateLeg(l, u.value); });
-  const next = retime({ ...route, legs }), before = liveState(route, Date.now()).problem?.kind, after = liveState(next, Date.now()).problem;
+  const before = liveState(route, Date.now()).problem?.kind, after = liveState(next, Date.now()).problem;
   trips.value = fresh;
-  if (Object.keys(fresh).length && updates.every((u) => u.status === 'fulfilled')) checked.value = Date.now();
+  if (Object.keys(fresh).length && complete) checked.value = Date.now();
   active.value = { ...active.value, route: next };
   await schedule([
     ...(after && after.kind !== before ? [{ kind: 'change' as const, at: Date.now(), title: problemText(after.kind), body: after.at }] : []),

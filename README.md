@@ -32,7 +32,7 @@ One TypeScript codebase for web, Android, iPhone, iPad and desktop. No ads, no t
 
 ## What it does
 
-- **Understands sentences.** Type `Morgen um 8 zum Hauptbahnhof` ("tomorrow at 8 to the main station"). It is parsed on your device, no AI service involved. German only for now.
+- **Understands sentences.** Type `Morgen um 8 zum Hauptbahnhof` ("tomorrow at 8 to the main station"). English works too: `From Pirna to Meißen via Postplatz tomorrow by 10 am`. It is parsed on your device, no AI service involved.
 - **Ranks trips your way.** Fast, reliable, few changes, step-free, or your own mix.
 - **Has a plan B.** Every change shows how likely you are to make it, and what comes next if you don't.
 - **"Which vehicle am I on?"** Finds your tram when you jumped on the first one that came.

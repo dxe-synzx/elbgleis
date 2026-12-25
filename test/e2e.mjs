@@ -34,7 +34,7 @@ async function session(options = {}) {
 const shot = async (page, name) => { if (shots) { await page.waitForTimeout(2500); await page.screenshot({ path: `${shots}/${name}.png` }); } };
 const overflow = (page) => page.evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight));
 async function search(page, sentence) {
-  await page.getByRole('combobox', { name: 'Ziel oder ganzer Satz' }).fill(sentence);
+  await page.locator('#where').fill(sentence);
   await page.keyboard.press('Enter');
   await page.locator('.card').first().waitFor();
 }
@@ -251,6 +251,44 @@ const tests = {
     assert.ok(Date.now() - start < 15000, `Start dauert ${Date.now() - start} ms`);
     app.closeAllConnections();
     app.close();
+    return errors;
+  },
+  async 'Karte füllt auf dem Handy den Bildschirm'() {
+    const { page, errors } = await session();
+    await page.locator('.nav-map').click();
+    await page.locator('.map canvas').waitFor();
+    const [map, canvas] = await page.evaluate(() => ['.map', '.map canvas'].map((x) => document.querySelector(x).getBoundingClientRect().height));
+    assert.ok(map > 500 && Math.abs(canvas - map) < 1, `Karte ${map} px, Zeichenfläche ${canvas} px`);
+    return errors;
+  },
+  async 'Englischer Satz, Beispiel und Zwischenhalt mit Ankunft'() {
+    const { page, errors } = await session({ locale: 'en-GB', permissions: [], geolocation: undefined });
+    const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv'); };
+    await page.getByRole('button', { name: /Tomorrow at 8 to the main station/ }).click();
+    assert.equal(await page.locator('#to').inputValue(), 'Hauptbahnhof');
+    assert.equal(await page.locator('input[type=datetime-local]').inputValue(), `${day(1)}T08:00`);
+    await page.locator('.nav-home').click();
+    await search(page, 'from Pirna Bahnhof to Bahnhof Neustadt via Postplatz tomorrow by 10 am');
+    assert.match(await page.locator('#via').inputValue(), /Postplatz/);
+    await page.locator('.ribbon .m-wait').first().waitFor();
+    // Zwischenhalt und Ankunft zusammen: keine Verbindung darf nach der gewünschten Zeit ankommen.
+    const ends = await page.locator('.card .cardhead bdi:last-of-type').allTextContents();
+    assert.ok(ends.length && ends.every((x) => x > '07:00' && x <= '10:00'), ends.join());
+    await shot(page, 'englisch');
+    return errors;
+  },
+  async 'Verbindungen und geöffnete Route halten sich aktuell'() {
+    const { page, errors } = await session();
+    await page.clock.install();
+    await page.reload();
+    await search(page, 'nach Bahnhof Neustadt');
+    const ms = (x) => Number(/\d+/.exec(x)[0]), at = (x, min) => `/Date(${ms(x) + min * 60000}-0000)/`;
+    await page.route('**/tr/trips', async (r) => { const res = await r.fetch(), d = await res.json(); for (const x of d.Routes) for (const p of x.PartialRoutes) for (const s of p.RegularStops ?? []) { s.DepartureRealTime = at(s.DepartureTime, 7); s.ArrivalRealTime = at(s.ArrivalTime, 7); } await r.fulfill({ response: res, json: d }); });
+    await page.route('**/dm/trip', async (r) => { const res = await r.fetch(), d = await res.json(); for (const s of d.Stops) s.RealTime = at(s.Time, 9); await r.fulfill({ response: res, json: d }); });
+    await page.clock.runFor(61000);
+    await page.locator('.card .delay', { hasText: '+7 min' }).first().waitFor();
+    await page.locator('.card').first().click();
+    await page.locator('.legs .delay', { hasText: '+9 min' }).first().waitFor();
     return errors;
   },
   async 'Barrierefreiheit, Arabisch, große Schrift ohne Überlauf'() {

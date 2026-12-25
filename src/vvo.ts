@@ -165,7 +165,12 @@ export const vvo: Provider = {
   },
 
   async trip(tripId, stopId, plannedDeparture) {
-    return parseTrip(await post('dm/trip', { tripid: tripId, stopid: stopId, time: new Date(plannedDeparture).toISOString(), mapdata: true }));
+    // Ist eine Bahn etwas zu früh, liefert die Auskunft zur Planzeit schon die nächste Fahrt der Linie. Deshalb prüfen und notfalls kurz davor fragen.
+    for (const early of [0, 1, 3]) {
+      const trip = parseTrip(await post('dm/trip', { tripid: tripId, stopid: stopId, time: new Date(plannedDeparture - early * 60000).toISOString(), mapdata: true }));
+      if (trip.stops.some((s) => s.id === stopId && Math.abs(s.dep - plannedDeparture) < 60000)) return trip;
+    }
+    throw new Error('Fahrt nicht gefunden');
   },
 
   async disruptions() {

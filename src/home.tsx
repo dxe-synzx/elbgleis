@@ -3,7 +3,7 @@ import { parseIntent } from './assistant';
 import { Commute, NearBike, Reminders } from './commute';
 import { weatherAt } from './extras';
 import { distance } from './geo';
-import { t } from './i18n';
+import { lang, t } from './i18n';
 import { closestTrip, vehiclePosition } from './live';
 import { scene } from './map';
 import { addReminder, dropReminder, moveReminders } from './notify';
@@ -24,16 +24,17 @@ async function resolve(name: string | undefined): Promise<Place | undefined> {
 }
 
 /** Führt einen Satz aus. `previous` liefert Start und Ziel für Anschlussfragen wie „möglichst wenig laufen“. */
-export async function ask(sentence: string, previous?: { from?: Place; to?: Place; time?: number; arrive?: boolean }) {
+export async function ask(sentence: string, previous?: { from?: Place; to?: Place; via?: Place; time?: number; arrive?: boolean }) {
   try {
     const i = parseIntent(sentence);
     if (i.preset) set({ preset: i.preset, stepFree: i.preset === 'Barrierefrei' || settings.value.stepFree });
     const to = (await resolve(i.to)) ?? previous?.to;
     const from = (await resolve(i.from)) ?? previous?.from ?? (to ? await here().catch(() => undefined) : undefined);
+    const via = (await resolve(i.via)) ?? previous?.via;
     let when = i.time ?? previous?.time, arrive = i.time ? i.arrive : previous?.arrive ?? false;
-    if (i.last) { const d = new Date(); if (d.getHours() >= 3) d.setDate(d.getDate() + 1); d.setHours(1, 30, 0, 0); when = d.getTime(); arrive = true; }
+    if (i.last) { const d = new Date(i.time ?? Date.now()); if (i.time || d.getHours() >= 3) d.setDate(d.getDate() + 1); d.setHours(1, 30, 0, 0); when = d.getTime(); arrive = true; }
     const note = !to ? t('Wohin soll es gehen? Den Rest habe ich übernommen.') : !from ? t('Von wo aus? Den Rest habe ich übernommen.') : i.last ? t('Letzte Verbindungen mit Ankunft bis 01:30 Uhr.') : undefined;
-    go({ tab: 'trips', from, to, time: when, arrive, note }, !!previous);
+    go({ tab: 'trips', from, to, via, time: when, arrive, note }, !!previous);
   } catch (e) { say((e as Error).message); }
 }
 
@@ -87,6 +88,9 @@ function BoardCard({ stop }: { stop: Place }) {
   );
 }
 
+/** Zeigt neuen Nutzern, dass ganze Sätze gehen. Nur in Sprachen, die die App versteht. */
+const EXAMPLES: Record<string, string> = { de: 'Morgen um 8 zum Hauptbahnhof', en: 'Tomorrow at 8 to the main station' };
+
 /** Zwei Schienen, die in die Seite laufen: nur Schmuck. */
 const Rails = () => <svg class="rails" viewBox="0 0 220 260" aria-hidden="true"><path d="M214 -10C190 90 60 90 40 270M240 -10C216 104 86 100 66 270" /><path class="ties" d="M227 -10C203 97 73 95 53 270" /></svg>;
 
@@ -115,6 +119,7 @@ export function Home() {
         <p class="hello">{hour < 5 || hour > 21 ? t('Gute Nacht') : hour < 11 ? t('Guten Morgen') : hour < 18 ? t('Guten Tag') : t('Guten Abend')}{sky && <span><bdi>{Math.round(sky.temp)} °C</bdi>{sky.rain > 0.2 && ` · ${t('Regen')}`}</span>}</p>
         <h1>{t('Wohin?')}</h1>
         <PlaceInput id="where" big label={t('Ziel oder ganzer Satz')} onPick={async (to) => { if (to) go({ tab: 'trips', to, from: await here().catch(() => undefined) }); }} onSentence={(s) => void ask(s)} />
+        {!shown.length && EXAMPLES[lang()] && <button class="example" onClick={() => void ask(EXAMPLES[lang()])}>„{EXAMPLES[lang()]}“</button>}
         <div class="quick">
           <button onClick={() => quick('home')}><Icon name="home" />{t('Nach Hause')}</button>
           <button onClick={() => quick('work')}><Icon name="work" />{t('Zur Arbeit')}</button>

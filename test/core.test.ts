@@ -25,6 +25,19 @@ describe('Koordinaten', () => {
 });
 
 describe('VVO-Antworten', () => {
+  it('nimmt nie die nächste Fahrt der Linie, wenn die Bahn zu früh ist', async () => {
+    const plan = new Date(2026, 0, 5, 8, 0).getTime(), asked: number[] = [];
+    const answer = (hits: (ago: number) => boolean) => vi.stubGlobal('fetch', async (_: string, o: RequestInit) => {
+      const ago = (plan - Date.parse(JSON.parse(o.body as string).time)) / 60000; asked.push(ago);
+      return Response.json({ Status: { Code: 'Ok' }, Stops: [{ Id: '1', Name: 'A', Latitude: 5657432, Longitude: 4614149, Time: `/Date(${plan + (hits(ago) ? 0 : 15 * 60000)}-0000)/` }] });
+    });
+    answer((ago) => ago >= 1);
+    expect((await vvo.trip('x', '1', plan)).stops[0].dep).toBe(plan);
+    expect(asked).toEqual([0, 1]);
+    answer(() => false);
+    await expect(vvo.trip('x', '1', plan)).rejects.toThrow('Fahrt nicht gefunden');
+    vi.unstubAllGlobals();
+  });
   it('liest Orte', () => {
     expect(parsePoint('27013000||Leipzig|Hauptbahnhof|5690108|4526668|0||')).toMatchObject({ id: '27013000', city: 'Leipzig', kind: 'stop' });
     expect(parsePoint('streetID:1|a||Teplitzer Straße 50|5655784|4623486|0||')).toMatchObject({ kind: 'address', city: 'Dresden' });
@@ -194,6 +207,18 @@ describe('Assistent', () => {
     ['nach Pirna barrierefrei', { to: 'Pirna', preset: 'Barrierefrei' }],
     ['nach Schneeberg', { to: 'Schneeberg', preset: undefined }],
     ['nach Heiligenborn', { to: 'Heiligenborn', preset: undefined }],
+    ['von Pirna über den Hauptbahnhof nach Meißen', { from: 'Pirna', via: 'Hauptbahnhof', to: 'Meißen' }],
+    ['nach Pirna spätestens um 18 Uhr', { to: 'Pirna', time: at(22, 18), arrive: true }],
+    ['Tomorrow at 8 to the main station', { to: 'Hauptbahnhof', time: at(23, 8), arrive: false }],
+    ['from Postplatz to Albertplatz at 6:30 pm', { from: 'Postplatz', to: 'Albertplatz', time: at(22, 18, 30) }],
+    ['I need to be at Albertplatz tomorrow by 10', { to: 'Albertplatz', time: at(23, 10), arrive: true }],
+    ['to the airport by 5 pm with fewer changes', { to: 'Flughafen', time: at(22, 17), arrive: true, preset: 'Wenig umsteigen' }],
+    ['day after tomorrow at noon to Pirna', { to: 'Pirna', time: at(24, 12) }],
+    ['at quarter past eight to Postplatz', { to: 'Postplatz', time: at(22, 20, 15) }],
+    ['on January 3rd at 10 to Pirna', { to: 'Pirna', time: at(34, 10) }],
+    ['from Pirna to Meißen via the main station', { from: 'Pirna', via: 'Hauptbahnhof', to: 'Meißen' }],
+    ['last tram home', { to: '@home', last: true }],
+    ['home from work', { from: '@work', to: '@home' }],
   ])('versteht „%s“', (text, want) => expect(parseIntent(text, now)).toMatchObject(want));
   it('erkennt echte Haltestellen, ohne aus Namen Wünsche oder Zeiten zu lesen', () => {
     const names = [...new Set((JSON.parse(readFileSync(new URL('../public/stops.json', import.meta.url), 'utf8')) as string[][]).map((s) => s[1]))];
@@ -204,6 +229,7 @@ describe('Assistent', () => {
   });
   it('hält Ortsnamen nicht für Sätze', () => {
     for (const s of ['Morgen um 8 zum hauptbahnhof', 'heute 18:30 nach Pirna']) expect(isSentence(s)).toBe(true);
-    for (const s of ['Hauptbahnhof', 'Bahnhof Neustadt', 'Teplitzer Straße 50', 'Am Hauptbahnhof 8', 'Weg zum Bahnhof 8']) expect(isSentence(s)).toBe(false);
+    for (const s of ['How do I get to Albertplatz?', 'fastest way to Pirna', 'take me home']) expect(isSentence(s)).toBe(true);
+    for (const s of ['Hotel am Terrassenufer', 'The Westin Bellevue', 'Hauptbahnhof', 'Bahnhof Neustadt', 'Teplitzer Straße 50', 'Am Hauptbahnhof 8', 'Weg zum Bahnhof 8']) expect(isSentence(s)).toBe(false);
   });
 });

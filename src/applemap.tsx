@@ -34,7 +34,7 @@ export function AppleMap() {
         else if (s) go({ tab: 'stop', stop: { id: s.id, name: s.name, city: s.city, kind: 'stop', pos: s.pos } });
       }),
       native.addListener('bikes', () => { bikes.value = !bikes.value; }),
-      native.addListener('moved', ({ bounds }) => setBounds(bounds)),
+      native.addListener('moved', ({ bounds }) => setBounds(() => bounds)),
     ];
     const stop = effect(() => {
       const { lines, points, fit } = scene.value, on = bikes.value, me = !!position.value, isDark = dark();

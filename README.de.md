@@ -10,7 +10,7 @@ Eine App für Web, Android, iPhone, iPad und Computer. Ohne Werbung, ohne Tracki
 
 ## Das kann Elbgleis
 
-- **Versteht ganze Sätze.** „Morgen um 8 zum Hauptbahnhof“ genügt. Ausgewertet wird auf deinem Gerät, ohne KI-Dienst.
+- **Versteht ganze Sätze.** „Morgen um 8 zum Hauptbahnhof“ genügt. Auch auf Englisch und mit Zwischenhalt: „Von Pirna über Postplatz nach Meißen“. Ausgewertet wird auf deinem Gerät, ohne KI-Dienst.
 - **Sortiert nach deinem Geschmack.** Schnell, zuverlässig, wenig Umstiege, barrierefrei oder deine eigene Mischung.
 - **Hat einen Plan B.** Bei jedem Umstieg siehst du, wie wahrscheinlich er klappt und was danach fährt.
 - **„In welcher Bahn sitze ich?“** Findet deine Bahn, wenn du einfach eingestiegen bist.

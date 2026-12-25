@@ -27,7 +27,7 @@ function Screen({ v }: { v: View }) {
     case 'home': return <Home />;
     case 'trips': return <Trips init={v} />;
     case 'stop': return <Stop key={v.stop.id} stop={v.stop} />;
-    case 'route': return <RouteView v={v} />;
+    case 'route': return <RouteView key={v.route.id} v={v} />;
     case 'live': return <Live />;
     case 'alerts': return <Alerts />;
     case 'me': return <Me />;
