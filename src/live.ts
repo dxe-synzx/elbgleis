@@ -1,5 +1,5 @@
 import { along, distance, nearestIndex, type LngLat } from './geo';
-import type { Leg, Route, StopTime, Trip } from './provider';
+import type { Departure, Leg, Route, StopTime, Trip } from './provider';
 import { isRide, legEnd, legStart, transfers, isCancelled } from './rank';
 
 const arrival = (s: StopTime) => s.arrReal ?? s.arr;
@@ -106,6 +106,14 @@ export function alarms(route: Route, lead: { leave: number; exit: number }, text
       // Bei sehr kurzen Etappen nicht schon vor dem Einstieg wecken.
       Math.max(legStart(leg) + 15000, legEnd(leg) - lead.exit * 60000), leg, rides[i + 1])),
   ];
+}
+
+/** Zieht eine Erinnerung mit ihrer Abfahrt nach. Fällt die aus, kommt sofort eine Meldung statt „Jetzt losgehen“. */
+export function moveReminder<T extends { at: number; before: number; title: string; body: string; stop?: string }>(r: T, d: Departure, now: number, text: (d: Departure, stop: string) => [string, string]): T {
+  const [title, body] = r.stop ? text(d, r.stop) : [r.title, r.body];
+  // Zwei Sekunden Vorlauf: Alarme in der Vergangenheit nimmt Android nicht an.
+  if (d.cancelled) return title === r.title ? r : { ...r, title, body, at: now + 2000 };
+  return { ...r, title, body, at: (d.real ?? d.planned) - r.before };
 }
 
 /** „In welcher Bahn sitze ich?“: die Fahrt, deren berechnete Position dem Standort am nächsten ist. */

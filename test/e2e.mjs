@@ -234,6 +234,25 @@ const tests = {
     await shot(page, 'offline');
     return errors;
   },
+  async 'Schwaches Netz: App startet aus dem Speicher statt zu hängen'() {
+    const { page, errors } = await session({ serviceWorkers: 'allow' });
+    // Eigener Server, der irgendwann nicht mehr antwortet, wie ein Funkloch in der Bahn.
+    const app = createApp().server, [handle] = app.listeners('request');
+    let dead = false;
+    app.removeAllListeners('request').on('request', (req, res) => { if (!dead) handle(req, res); });
+    await once(app.listen(0), 'listening');
+    await page.goto(`http://localhost:${app.address().port}/`);
+    await page.waitForFunction(async () => (await navigator.serviceWorker.ready).active?.state === 'activated' && (await (await caches.open('eg-shell-1')).keys()).length > 4);
+    dead = true;
+    const start = Date.now();
+    await page.reload({ waitUntil: 'commit' });
+    await page.getByRole('heading', { name: 'Wohin?' }).waitFor();
+    // Allein rund 3,5 s; neben den anderen Abläufen auch mal 10.
+    assert.ok(Date.now() - start < 15000, `Start dauert ${Date.now() - start} ms`);
+    app.closeAllConnections();
+    app.close();
+    return errors;
+  },
   async 'Barrierefreiheit, Arabisch, große Schrift ohne Überlauf'() {
     const { page, errors } = await session();
     for (const s of [{ lang: 'ar', look: 1, theme: 'light' }, { lang: 'de', simple: true, scale: 1.5 }, { lang: 'uk', scale: 1.3 }, { lang: 'de', contrast: true, cvd: true, theme: 'dark' }]) {

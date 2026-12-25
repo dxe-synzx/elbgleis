@@ -79,7 +79,7 @@ export const pinned = stored<{ route: Route; from: Place; to: Place }[]>('pinned
 export const boards = stored<Record<string, { at: number; list: Departure[] }>>('boards', {});
 /** Zuletzt gefundene Haltestellen in der Nähe, damit ihre Abfahrten auch offline zu sehen sind. */
 export const nearStops = stored<Place[]>('near', []);
-export interface Reminder { key: string; kind: 'leave'; at: number; title: string; body: string; before: number }
+export interface Reminder { key: string; kind: 'leave'; at: number; title: string; body: string; before: number; stop?: string }
 /** Erinnerungen an einzelne Abfahrten. `before` ist der Abstand zur Abfahrt, damit sie bei Verspätung mitwandern. */
 export const reminders = stored<Reminder[]>('reminders', []);
 export const circle = stored<{ secret?: string; own: string; name: string; eta: boolean }>('circle', { own: newSecret(), name: '', eta: false });

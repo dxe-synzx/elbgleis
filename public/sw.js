@@ -23,25 +23,24 @@ async function cacheFirst(req, name) {
   }
   return res;
 }
-async function networkFirst(req, name) {
-  try {
-    const res = await fetch(req);
-    if (res.ok) await (await caches.open(name)).put(req, res.clone());
+/** Bei schwachem Netz hängt eine Anfrage oft minutenlang: Nach 3 Sekunden gilt der gespeicherte Stand, die Antwort kommt beim nächsten Mal dran. */
+async function networkFirst(e, name) {
+  const load = fetch(e.request).then(async (res) => {
+    if (res.ok) await (await caches.open(name)).put(e.request, res.clone());
     return res;
-  } catch (e) {
-    const hit = await caches.match(req, { ignoreSearch: true });
-    if (hit) return hit;
-    throw e;
-  }
+  });
+  e.waitUntil(load.catch(() => {}));
+  const hit = await caches.match(e.request, { ignoreSearch: true });
+  return hit ? Promise.race([load.catch(() => hit), new Promise((ok) => setTimeout(ok, 3000, hit))]) : load;
 }
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.pathname.startsWith('/api/')) return;
   if (url.hostname === 'tiles.openfreemap.org') {
     const versioned = /\.(pbf|png)$/.test(url.pathname);
-    e.respondWith(versioned ? cacheFirst(e.request, MAP) : networkFirst(e.request, MAP));
+    e.respondWith(versioned ? cacheFirst(e.request, MAP) : networkFirst(e, MAP));
   } else if (url.origin === location.origin) {
-    e.respondWith(url.pathname.includes('/assets/') ? cacheFirst(e.request, SHELL) : networkFirst(e.request, SHELL));
+    e.respondWith(url.pathname.includes('/assets/') ? cacheFirst(e.request, SHELL) : networkFirst(e, SHELL));
   }
 });
 self.addEventListener('push', (e) => {

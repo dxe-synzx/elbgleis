@@ -44,11 +44,13 @@ export async function quick(which: 'home' | 'work') {
   go({ tab: 'trips', from, to, note: from ? undefined : t('Von wo aus? Dein Standort ist nicht verfügbar.') });
 }
 
+const reminderText = (d: Departure, stop: string): [string, string] => [d.cancelled ? t('Fahrt fällt aus') : t('Jetzt losgehen'), t('Linie {x} fährt um {y} ab {z}', { x: d.line, y: time(d.real ?? d.planned), z: stop })];
+
 export function useBoard(stop: Place, seconds = 30) {
   const [error, setError] = useState<unknown>();
   const load = () => provider.departures(stop.id).then((list) => {
     observe(list);
-    moveReminders(list);
+    moveReminders(list, reminderText);
     const keep = Object.entries({ ...boards.value, [stop.id]: { at: Date.now(), list } }).sort((a, b) => b[1].at - a[1].at).slice(0, 12);
     boards.value = Object.fromEntries(keep);
     setError(undefined);
@@ -203,7 +205,7 @@ function TripDetail({ stop, d }: { stop: Place; d: Departure }) {
     {e && e[0] >= 5 && <p>{t('Deine Beobachtung: {x} % pünktlich, im Mittel +{y} min ({n} Fahrten).', { x: Math.round((e[2] / e[0]) * 100), y: usualDelay(d.line).toFixed(1), n: e[0] })}</p>}
     <div class="actions">
     {reminder ? <button class="on" aria-pressed onClick={() => void dropReminder(key)}><Icon name="clock" />{t('Erinnerung um {x}', { x: time(reminder.at) })}</button>
-      : !d.cancelled && leaves - before > now.value + 30000 && <button aria-pressed={false} onClick={() => void addReminder({ key, kind: 'leave', at: leaves - before, before, title: t('Jetzt losgehen'), body: t('Linie {x} fährt um {y} ab {z}', { x: d.line, y: time(leaves), z: stop.name }) })}><Icon name="clock" />{t('Ans Losgehen erinnern')}</button>}
+      : !d.cancelled && leaves - before > now.value + 30000 && <button aria-pressed={false} onClick={() => void addReminder({ key, kind: 'leave', at: leaves - before, before, stop: stop.name, title: reminderText(d, stop.name)[0], body: reminderText(d, stop.name)[1] })}><Icon name="clock" />{t('Ans Losgehen erinnern')}</button>}
     <button aria-pressed={followed} onClick={() => toggleLine(d.line)}><Icon name="bell" />{followed ? t('Linie {x} nicht mehr merken', { x: d.line }) : t('Linie {x} merken', { x: d.line })}</button>
     </div>
     <ol class="stops">{trip.stops.slice(Math.max(0, trip.stops.findIndex((s) => (s.depReal ?? s.dep) > now.value || s.id === stop.id) - 1)).map((s) => { const at = s.depReal ?? s.dep; return <li class={`${at < now.value ? 'past' : ''} ${s.id === stop.id ? 'here' : ''} ${s.cancelled ? 'cancelled' : ''}`}><bdi>{time(at)}</bdi><button onClick={() => go({ tab: 'stop', stop: { id: s.id, name: s.name, city: '', kind: 'stop', pos: s.pos } })}>{s.name}</button></li>; })}</ol>

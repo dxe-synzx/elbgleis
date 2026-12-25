@@ -56,7 +56,7 @@ export const time = (ms: number) => new Intl.DateTimeFormat(locale(), { hour: '2
 export const day = (ms: number) => new Date(ms).toDateString() === new Date().toDateString() ? t('Heute') : new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'numeric' }).format(ms);
 /** Uhrzeit, mit Tag davor, wenn sie nicht heute ist. */
 export const moment = (ms: number) => (new Date(ms).toDateString() === new Date().toDateString() ? time(ms) : `${day(ms)} ${time(ms)}`);
-export const mins = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h ${Math.round(m % 60)} min` : `${Math.round(m)} min`);
+export const mins = (m: number) => { const n = Math.round(m); return n >= 60 ? `${Math.floor(n / 60)} h ${n % 60} min` : `${n} min`; };
 export const money = (n: number) => new Intl.NumberFormat(locale(), { style: 'currency', currency: 'EUR' }).format(n);
 
 export function Delay({ planned, real, cancelled }: { planned: number; real?: number; cancelled?: boolean }) {

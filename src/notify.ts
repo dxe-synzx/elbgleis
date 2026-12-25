@@ -3,7 +3,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { LocalNotifications as api } from '@capacitor/local-notifications';
 import { request } from './cloud';
 import { t } from './i18n';
-import type { Alarm } from './live';
+import { moveReminder, type Alarm } from './live';
 import type { Departure } from './provider';
 import { active, favs, pushOn, reminders, say, type Reminder } from './state';
 
@@ -83,8 +83,8 @@ export async function addReminder(r: Reminder) {
 }
 export async function dropReminder(key: string) { reminders.value = reminders.value.filter((r) => r.key !== key); await apply(); }
 /** Zieht Erinnerungen nach, wenn sich eine Abfahrt verspätet. Geht nur, solange die App Abfahrten lädt. */
-export function moveReminders(list: Departure[]) {
-  const next = reminders.value.map((r) => { const d = list.find((x) => x.tripId + x.planned === r.key); return d ? { ...r, at: (d.real ?? d.planned) - r.before } : r; });
+export function moveReminders(list: Departure[], text: (d: Departure, stop: string) => [string, string]) {
+  const next = reminders.value.map((r) => { const d = list.find((x) => x.tripId + x.planned === r.key); return d ? moveReminder(r, d, Date.now(), text) : r; });
   if (next.some((r, i) => r.at !== reminders.value[i].at)) { reminders.value = next; void apply(); }
 }
 // Ohne laufende Fahrt plant nach einem Neustart sonst niemand; bei laufender Fahrt übernimmt das ihre Aktualisierung.
