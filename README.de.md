@@ -23,7 +23,7 @@ Eine App für Web, Android, iPhone, iPad und Computer. Ohne Werbung, ohne Tracki
 
 ## Ausprobieren
 
-**Nur die App?** [Testversion für Android oder Windows laden](https://github.com/lxap-dev/elbgleis/releases/tag/v0.2.1).
+**Nur die App?** [Testversion für Android oder Windows laden](https://github.com/lxap-dev/elbgleis/releases/tag/v0.2.2).
 
 **Den Code starten?** Du brauchst [Node.js 24](https://nodejs.org).
 
