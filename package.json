@@ -1,7 +1,7 @@
 {
   "name": "elbgleis",
   "productName": "Elbgleis",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "type": "module",
   "description": "Unabhängige Mobilitäts-App für Dresden und Sachsen",
